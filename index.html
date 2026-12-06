@@ -342,6 +342,10 @@ textarea.fin{min-height:160px;font:14px/1.4 ui-monospace,Menlo,monospace}
 .exc.lift{scale:1.03;box-shadow:0 18px 40px rgba(0,0,0,.28)}
 .exc.settle{transition:translate .38s var(--spr),scale .38s var(--spr),box-shadow .38s}
 .exc.shift{transition:translate .32s var(--spr)}
+.nt,.nt *{transition:none!important}
+.exc.fx>:not(.exh){opacity:0}
+.flip{transition:translate .44s cubic-bezier(.32,.72,0,1),clip-path .44s cubic-bezier(.32,.72,0,1)!important;will-change:translate}
+.exc>:not(.exh){transition-delay:.06s}
 body.dragging{-webkit-user-select:none;user-select:none}
 .ctl{display:grid;grid-template-columns:auto minmax(0,1fr) 44px;gap:8px;align-items:center;padding:0 12px 8px}
 .ctl .step b{min-width:3em}
@@ -1087,17 +1091,23 @@ addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')
  const hold=(el,top0,ms,done)=>{const t0=performance.now();const f=()=>{const d=el.getBoundingClientRect().top-top0;if(Math.abs(d)>.5)scrollBy(0,d);
   if(performance.now()-t0<ms)requestAnimationFrame(f);else done&&done()};requestAnimationFrame(f)};
  const expand=(cards,anchor)=>{const m=M();if(!m){busy=false;return}
-  const exs=cards.map(c=>c.querySelector('.exh')),cur=cards.map(c=>c.style.height||c.offsetHeight+'px');
-  cards.forEach((c,i)=>{c.style.transition='none';exs[i].style.transition='none'});
-  m.classList.remove('reorder');cards.forEach(c=>c.style.height='auto');
-  const fin=cards.map(c=>c.offsetHeight);
-  m.classList.add('reorder');cards.forEach((c,i)=>c.style.height=cur[i]);m.offsetHeight;
-  cards.forEach((c,i)=>{c.style.transition='';exs[i].style.transition='';c.classList.add('anim')});m.offsetHeight;
-  m.classList.remove('reorder');cards.forEach((c,i)=>c.style.height=fin[i]+'px');
-  const v0=anchor?anchor.getBoundingClientRect().top:0,t0=performance.now();
-  const step=()=>{const k=Math.min(1,(performance.now()-t0)/T);if(anchor){const d=anchor.getBoundingClientRect().top-v0;if(Math.abs(d)>.5)scrollBy(0,d)}
-   if(k<1)requestAnimationFrame(step);else{cards.forEach(c=>{c.classList.remove('anim');c.style.height=''});m.style.minHeight='';busy=false}};
-  requestAnimationFrame(step)};
+  /* FLIP：版面只重算一次，動畫只用 translate / clip-path / opacity（GPU 合成） */
+  const els=[...m.children].filter(x=>!x.classList.contains('abar')),isC=x=>x.classList.contains('exc'),R=x=>x.getBoundingClientRect();
+  const tt=x=>R(x.querySelector('.exn')).top,o=els.map(R),ot=cards.map(tt),a0=anchor?R(anchor).top:0;
+  m.classList.add('nt');m.classList.remove('reorder');m.style.minHeight='';
+  cards.forEach(c=>{c.classList.remove('anim','shift');c.style.height='';c.style.translate='';c.classList.add('fx')});
+  if(anchor){const d=R(anchor).top-a0;if(Math.abs(d)>.5)scrollBy(0,d)}
+  const n=els.map(R),nt=cards.map(tt);
+  els.forEach((x,i)=>{const dy=o[i].top-n[i].top;
+   if(isC(x)){x.style.translate=`0 ${dy}px`;x.style.clipPath=`inset(0 0 ${Math.max(0,n[i].height-o[i].height)}px 0 round 14px)`;
+    const j=cards.indexOf(x),ex=x.querySelector('.exh');ex.style.translate=`0 ${ot[j]-nt[j]-dy}px`}
+   else if(Math.abs(dy)>.5)x.style.translate=`0 ${dy}px`});
+  m.offsetHeight;m.classList.remove('nt');
+  requestAnimationFrame(()=>{els.forEach(x=>{x.classList.add('flip');if(x.style.translate)x.style.translate='0 0';
+    if(isC(x)){x.style.clipPath='inset(0 0 0px 0 round 14px)';const ex=x.querySelector('.exh');ex.classList.add('flip');ex.style.translate='0 0';x.classList.remove('fx')}});
+   let done=false;const fin=()=>{if(done)return;done=true;els.forEach(x=>{x.classList.remove('flip');x.style.translate='';x.style.clipPath='';if(isC(x)){const ex=x.querySelector('.exh');ex.classList.remove('flip');ex.style.translate=''}});busy=false};
+   const an=document.getAnimations?els.flatMap(x=>[...x.getAnimations(),...(isC(x)?x.querySelector('.exh').getAnimations():[])]):[];
+   an.length?Promise.all(an.map(z=>z.finished.catch(()=>{}))).then(fin):setTimeout(fin,T+40);setTimeout(fin,T*20)})};
  const settle=(el,off,then)=>{el.classList.add('lift');el.style.translate=`0 ${off}px`;el.offsetHeight;
   el.classList.add('settle');el.classList.remove('lift');el.style.translate='0 0';
   setTimeout(()=>{el.classList.remove('settle');el.style.translate='';then()},390)};
