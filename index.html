@@ -1086,10 +1086,18 @@ addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')
  const colH=c=>{const e=c.querySelector('.exh'),s=getComputedStyle(e);return e.offsetHeight-parseFloat(s.paddingTop)-parseFloat(s.paddingBottom)+8};
  const hold=(el,top0,ms,done)=>{const t0=performance.now();const f=()=>{const d=el.getBoundingClientRect().top-top0;if(Math.abs(d)>.5)scrollBy(0,d);
   if(performance.now()-t0<ms)requestAnimationFrame(f);else done&&done()};requestAnimationFrame(f)};
- const expand=(cards,anchor)=>{const m=M();if(!m){busy=false;return}const a0=anchor?anchor.getBoundingClientRect().top:0;
-  m.classList.remove('reorder');cards.forEach(c=>{c.classList.add('anim');c.style.height=c.scrollHeight+'px'});
-  const fin=()=>{cards.forEach(c=>{c.classList.remove('anim');c.style.height=''});m.style.minHeight='';busy=false};
-  anchor?hold(anchor,a0,T+20,fin):setTimeout(fin,T+20)};
+ const expand=(cards,anchor)=>{const m=M();if(!m){busy=false;return}
+  const exs=cards.map(c=>c.querySelector('.exh')),cur=cards.map(c=>c.style.height||c.offsetHeight+'px');
+  cards.forEach((c,i)=>{c.style.transition='none';exs[i].style.transition='none'});
+  m.classList.remove('reorder');cards.forEach(c=>c.style.height='auto');
+  const fin=cards.map(c=>c.offsetHeight);
+  m.classList.add('reorder');cards.forEach((c,i)=>c.style.height=cur[i]);m.offsetHeight;
+  cards.forEach((c,i)=>{c.style.transition='';exs[i].style.transition='';c.classList.add('anim')});m.offsetHeight;
+  m.classList.remove('reorder');cards.forEach((c,i)=>c.style.height=fin[i]+'px');
+  const v0=anchor?anchor.getBoundingClientRect().top:0,t0=performance.now();
+  const step=()=>{const k=Math.min(1,(performance.now()-t0)/T);if(anchor){const d=anchor.getBoundingClientRect().top-v0;if(Math.abs(d)>.5)scrollBy(0,d)}
+   if(k<1)requestAnimationFrame(step);else{cards.forEach(c=>{c.classList.remove('anim');c.style.height=''});m.style.minHeight='';busy=false}};
+  requestAnimationFrame(step)};
  const settle=(el,off,then)=>{el.classList.add('lift');el.style.translate=`0 ${off}px`;el.offsetHeight;
   el.classList.add('settle');el.classList.remove('lift');el.style.translate='0 0';
   setTimeout(()=>{el.classList.remove('settle');el.style.translate='';then()},390)};
