@@ -120,6 +120,13 @@ box-shadow:inset 0 1px 0 light-dark(rgba(255,255,255,.9),rgba(255,255,255,.22)),
 .srow.hd{font-size:13px;color:var(--ink2);font-weight:600;text-align:center;padding-top:0;padding-bottom:2px}
 .srow.hd span:nth-child(2){text-align:left}
 .srow.done{background:var(--greenS)}
+.swr{position:relative;overflow:hidden;touch-action:pan-y}
+.swr>.srow{position:relative;z-index:1;background:var(--card);translate:var(--sx,0) 0;transition:background .25s,translate .38s cubic-bezier(.32,.72,0,1)}
+.swr>.srow.done{background:linear-gradient(var(--greenS),var(--greenS)) var(--card)}
+.swr.mv>.srow{transition:background .25s}
+.sdel{position:absolute;top:0;right:0;bottom:0;width:84px;background:var(--red);color:#fff;font-size:16px;font-weight:600;opacity:0;transition:opacity .2s}
+.swr.op .sdel,.swr.mv .sdel{opacity:1}
+.swr.gone{transition:height .3s cubic-bezier(.32,.72,0,1),opacity .25s;opacity:0}
 .sn{height:36px;border-radius:8px;font-weight:600;font-variant-numeric:tabular-nums;background:var(--fill2)}
 .sn.tw{color:var(--tintT)}.sn.td{color:var(--purple)}
 .prev{text-align:left;font-size:15px;color:var(--ink2);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:36px}
@@ -921,11 +928,11 @@ function exCard(e,i,best){const X=ex(e.id),k=X.k,[ca,cb]=COLS[k](),B=best[e.id],
  <button class="ck all ${all?'on':''}" data-a="allDone" data-i="${i}" aria-label="這個動作全部完成"><span>${ICON.dcheck}</span></button></div>
  <div class="srow hd"><span>組</span><span>上次</span><span>${esc(ca)}</span><span>${esc(cb)}</span><span>✓</span></div>
  ${e.sets.map((s,j)=>{const p=prevOf(e.id,j),lab=s.t==='w'?'W':s.t==='d'?'D':String(++n);
-  return `<div class="srow ${s.done?'done':''}" id="r${i}-${j}"><button class="sn t${s.t}" data-a="setMenu" data-i="${i}" data-j="${j}" aria-label="第 ${lab} 組選項">${lab}</button>
+  return `<div class="swr" data-sw="${i}-${j}"><button class="sdel" data-a="delSet" data-i="${i}" data-j="${j}" tabindex="-1" aria-hidden="true">刪除</button><div class="srow ${s.done?'done':''}" id="r${i}-${j}"><button class="sn t${s.t}" data-a="setMenu" data-i="${i}" data-j="${j}" aria-label="第 ${lab} 組選項">${lab}</button>
   <button class="prev" data-a="usePrev" data-i="${i}" data-j="${j}" ${p?'':'disabled'} aria-label="套用上次數值">${prI===j?'<span class="pr">新紀錄</span>':p?esc(sTxt(p,k)):'—'}</button>
   <input class="in" inputmode="decimal" enterkeyhint="next" data-i="${i}" data-j="${j}" data-f="a" value="${dispA(s.a,k)}" placeholder="${p?dispA(p.a,k):''}" aria-label="${esc(ca)}">
   <input class="in" inputmode="${k==='car'?'decimal':'numeric'}" enterkeyhint="done" data-i="${i}" data-j="${j}" data-f="b" value="${s.b===''||s.b==null?'':esc(s.b)}" placeholder="${p?esc(p.b):''}" aria-label="${esc(cb)}">
-  <button class="ck" data-a="check" data-i="${i}" data-j="${j}" aria-pressed="${!!s.done}" aria-label="完成此組"><span>${ICON.check}</span></button></div>`}).join('')}
+  <button class="ck" data-a="check" data-i="${i}" data-j="${j}" aria-pressed="${!!s.done}" aria-label="完成此組"><span>${ICON.check}</span></button></div></div>`}).join('')}
  <div style="height:8px"></div></section>`}
 function hRow(w,res){const d=new Date(w.start),pr=(res&&res.get(w.id)||[]).length;
  return `<div class="hrow" style="flex:1"><div class="dt"><b>${d.getDate()}</b><small>週${WD[d.getDay()]}</small></div><div class="t"><b>${esc(w.name)}</b><span>${w.ex.map(e=>esc(ex(e.id).name)).join('、')}</span><em>${fmtDur(dur(w))} · ${volTxt(wVol(w))} · ${wSets(w)} 組${pr?`<span class="pr">PR ${pr}</span>`:''}</em></div>${ICON.chev}</div>`}
@@ -1245,6 +1252,8 @@ document.addEventListener('click',e=>{unlock();
    if(s.a==='')s.a=0;s.done=true;if(k!=='car'){rest={end:Date.now()+S.set.rest*1000,total:S.set.rest}}}
   else s.done=false;
   saveAct();render();break}
+ case 'delSet':{const e2=A.ex[i],old=clone(e2.sets),w=b.closest('.swr');const go=()=>{e2.sets.splice(j,1);saveAct();render();toast('已刪除一組',()=>{e2.sets=old;saveAct();render()})};
+  if(w&&!matchMedia('(prefers-reduced-motion: reduce)').matches){w.style.height=w.offsetHeight+'px';w.querySelector('.srow').style.setProperty('--sx','-100%');void w.offsetHeight;w.classList.add('gone');w.style.height='0px';setTimeout(go,300)}else go();break}
  case 'usePrev':{const s=A.ex[i].sets[j],p=prevOf(A.ex[i].id,j);if(p){s.a=p.a;s.b=p.b;saveAct();render()}break}
  case 'setMenu':{const e2=A.ex[i],s=e2.sets[j];acts(`第 ${j+1} 組`,[{t:s.t==='w'?'改為正式組':'標記為熱身組',fn:()=>{s.t=s.t==='w'?'n':'w';saveAct();render()}},{t:s.t==='d'?'改為正式組':'標記為遞減組',fn:()=>{s.t=s.t==='d'?'n':'d';saveAct();render()}},{t:'複製此組',fn:()=>{e2.sets.splice(j+1,0,{...s,done:false});saveAct();render()}},{t:'刪除此組',red:true,fn:()=>{const old=clone(e2.sets);e2.sets.splice(j,1);saveAct();render();toast('已刪除一組',()=>{e2.sets=old;saveAct();render()})}}]);break}
  case 'exMenu':{const e2=A.ex[i],X=ex(e2.id);acts(X.name,[{t:'查看歷史紀錄',fn:()=>exHist(e2.id,'hist')},{t:e2.note||e2.nOpen?'編輯備註':'新增備註',fn:()=>{e2.nOpen=true;saveAct();render();setTimeout(()=>{const n=document.querySelector(`[data-note="${i}"]`);n&&n.focus()},30)}},{t:'更換動作',fn:()=>picker({title:'更換動作',multi:false,onDone:([id])=>{e2.id=id;e2.sets.forEach(s=>{if(!s.done){s.a='';s.b=''}});saveAct();render()}})},...(i>0?[{t:'上移',fn:()=>{A.ex.splice(i-1,0,A.ex.splice(i,1)[0]);saveAct();render()}}]:[]),...(i<A.ex.length-1?[{t:'下移',fn:()=>{A.ex.splice(i+1,0,A.ex.splice(i,1)[0]);saveAct();render()}}]:[]),{t:'移除動作',red:true,fn:()=>{const old=A.ex[i];A.ex.splice(i,1);saveAct();render();toast(`已移除 ${X.name}`,()=>{S.active.ex.splice(i,0,old);saveAct();render()})}}]);break}
@@ -1367,6 +1376,24 @@ addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')
  document.addEventListener('touchmove',e=>{if(D)e.preventDefault()},{passive:false});
 })();
 
+/* 組數列左滑刪除 */
+{const OPEN=-84;let W=null,openW=null,eatClick=false;
+ const set=(w,x)=>w.querySelector('.srow').style.setProperty('--sx',x+'px');
+ const close=w=>{if(!w)return;w.classList.remove('op','mv');set(w,0);if(openW===w)openW=null};
+ document.addEventListener('pointerdown',e=>{const w=e.target.closest('.swr');
+  if(openW&&!openW.isConnected)openW=null;
+  if(openW&&openW!==w){close(openW);eatClick=true;setTimeout(()=>eatClick=false,400)}
+  if(!w||e.button>0||e.target.closest('.sdel'))return;
+  W={w,id:e.pointerId,x:e.clientX,y:e.clientY,b:w.classList.contains('op')?OPEN:0,on:false,dx:0}},true);
+ document.addEventListener('pointermove',e=>{if(!W||e.pointerId!==W.id)return;const dx=e.clientX-W.x,dy=e.clientY-W.y;
+  if(!W.on){if(Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx)){W=null;return}
+   if(Math.abs(dx)<10)return;W.on=true;W.w.classList.add('mv');try{W.w.setPointerCapture(e.pointerId)}catch(_){};document.activeElement&&document.activeElement.blur&&W.w.contains(document.activeElement)&&document.activeElement.blur()}
+  let x=W.b+dx;if(x>0)x=x/4;else if(x<OPEN)x=OPEN+(x-OPEN)/3;W.dx=x;set(W.w,x)});
+ const up=(e,ok)=>{if(!W||e.pointerId!==W.id)return;const w=W.w;if(W.on){eatClick=true;setTimeout(()=>eatClick=false,400);w.classList.remove('mv');
+   if(ok&&W.dx<OPEN/2){w.classList.add('op');set(w,OPEN);openW=w}else close(w)}W=null};
+ document.addEventListener('pointerup',e=>up(e,true));document.addEventListener('pointercancel',e=>up(e,false));
+ document.addEventListener('click',e=>{if(eatClick&&!e.target.closest('.sdel')){e.stopPropagation();e.preventDefault();eatClick=false}},true);
+ addEventListener('scroll',()=>openW&&close(openW),{passive:true})}
 const h0=location.hash.slice(1);if(['train','history','progress','more'].includes(h0))tab=h0;
 boot();
 }
