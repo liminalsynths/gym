@@ -349,6 +349,8 @@ textarea.fin{min-height:160px;font:14px/1.4 ui-monospace,Menlo,monospace}
 .grip svg{width:22px;height:22px;transition:scale .3s cubic-bezier(.32,.72,0,1)}
 .grip.pressing{color:var(--tintT)}.grip.pressing svg{scale:1.25}
 .exc{--spr:cubic-bezier(.32,.72,0,1);transform-origin:50% 0}
+#main .exc{clip-path:inset(0 0 0px 0 round 14px)}
+#main .exc.up,#main .exc.lift,#main .exc.settle{clip-path:none}
 .exc .more{transition:opacity .2s}
 .exc.anim{overflow:hidden;transition:height .44s var(--spr),margin-bottom .44s var(--spr),padding .44s var(--spr),box-shadow .3s}
 .exc>:not(.exh){transition:opacity .2s ease}
@@ -359,7 +361,11 @@ textarea.fin{min-height:160px;font:14px/1.4 ui-monospace,Menlo,monospace}
 #main.reorder .exc .more{opacity:0;pointer-events:none}
 #main.reorder .exc .grip{color:var(--ink2)}
 .exc.drag,.exc.lift,.exc.settle{position:relative;z-index:5}
-.exc.drag{translate:0 var(--dy);scale:1.03;box-shadow:0 18px 40px rgba(0,0,0,.28);transition:height .44s var(--spr),margin-bottom .44s var(--spr),padding .44s var(--spr),scale .35s var(--spr),box-shadow .35s}
+@property --fy{syntax:'<length>';inherits:false;initial-value:0px}
+.exc.drag{translate:0 calc(var(--dy) + var(--fy,0px));scale:1.03;transition:height .44s var(--spr),margin-bottom .44s var(--spr),padding .44s var(--spr),scale .35s var(--spr),box-shadow .25s}
+.exc.drag.up{box-shadow:0 18px 40px rgba(0,0,0,.28)}
+.exc.drag.flip{transition:--fy .44s var(--spr),clip-path .44s var(--spr),scale .35s var(--spr)!important}
+.exc.pre>:not(.exh){opacity:0}.exc.pre .more{opacity:0}
 .exc.drag .grip{cursor:grabbing;color:var(--tintT)}
 .exc.lift{scale:1.03;box-shadow:0 18px 40px rgba(0,0,0,.28)}
 .exc.settle{transition:translate .38s var(--spr),scale .38s var(--spr),box-shadow .38s}
@@ -1333,6 +1339,8 @@ addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')
   if(v){const b=scrollY;scrollBy(0,v);const d=scrollY-b;if(d){D.sc+=d;place()}}}D.raf=requestAnimationFrame(tick)};
  const end=commit=>{if(!D)return;const {el,cards,from,ready}=D,to=ready?D.to:from;clearTimeout(D.tm);cancelAnimationFrame(D.raf);
   const vt=el.getBoundingClientRect().top;D=null;document.body.classList.remove('dragging');
+  if(!ready){const m=M();m.classList.add('nt');[...m.children].forEach(x=>{x.classList.remove('flip','pre');x.style.translate='';x.style.clipPath='';x.style.removeProperty('--fy');const e=x.querySelector&&x.querySelector('.exh');if(e){e.classList.remove('flip');e.style.translate=''}});m.classList.add('reorder');cards.forEach(c=>{c.classList.add('anim');c.style.height=colH(c)+'px'});m.offsetHeight;m.classList.remove('nt')}
+  el.classList.remove('up');
   el.classList.remove('drag');el.style.removeProperty('--dy');
   const A=S.active;
   if(commit&&A&&from!==to){A.ex.splice(to,0,A.ex.splice(from,1)[0]);saveAct();render();
@@ -1355,21 +1363,38 @@ addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')
  document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest('[data-grip]'))e.preventDefault()});
  const start=(g,y,id)=>{if(D||busy||!S.active||!g.isConnected)return;
   const el=g.closest('.exc'),cards=cardsQ();if(cards.length<2)return;busy=true;
-  document.activeElement&&document.activeElement.blur&&document.activeElement.blur();
-  if(col){col=false;D={el,cards,from:cards.indexOf(el),to:cards.indexOf(el),rects:[],gap:8,y0:y,y,dy:0,sc:0,comp:0,id,ready:false};
+  const blur=()=>{const a=document.activeElement;a&&a!==document.body&&a.blur&&a.blur()};
+  if(col){blur();col=false;D={el,cards,from:cards.indexOf(el),to:cards.indexOf(el),rects:[],gap:8,y0:y,y,dy:0,sc:0,comp:0,id,ready:false};
    document.body.classList.add('dragging');el.style.setProperty('--dy','0px');
    D.rects=cards.map(c=>({top:c.getBoundingClientRect().top,height:c.offsetHeight}));
    cards.forEach(c=>{c.classList.remove('anim');if(c!==el)c.classList.add('shift')});el.classList.add('drag');
    D.ready=true;place();D.raf=requestAnimationFrame(tick);return}
-  const top0=g.getBoundingClientRect().top;
+  const m=M(),R=x=>x.getBoundingClientRect(),hd=c=>c.querySelector('.exh'),els=[...m.children].filter(x=>!x.classList.contains('abar')),isC=x=>x.classList.contains('exc');
+  /* FLIP 收合：先一次讀完所有尺寸（只算終點，不實際排版），再一次寫入；動畫只用 translate / clip-path / opacity（GPU 合成），結束時一次套用真正版面 */
+  const top0=R(g).top,o=els.map(R),oh=cards.map(c=>R(hd(c))),mh=m.offsetHeight,sy=scrollY;
+  const PT=parseFloat(getComputedStyle(el).paddingTop),MB=parseFloat(getComputedStyle(el).marginBottom),ch=cards.map(colH),
+   cut=cards.map((c,j)=>{const nx=c.nextElementSibling,mt=nx?parseFloat(getComputedStyle(nx).marginTop)||0:0;return o[els.indexOf(c)].height-ch[j]+Math.max(MB,mt)-Math.max(8,mt)});
+  let acc=0;const before=els.map(x=>{const v=acc;if(isC(x))acc+=cut[cards.indexOf(x)];return v});
+  const ie=els.indexOf(el),s=Math.max(-sy,-(before[ie]+PT)),rs=before[ie]+PT+s;
+  /* 以下只寫入：前一幀已算好的樣式就是轉場起點，所以不需要強制重排 */
   D={el,cards,from:cards.indexOf(el),to:cards.indexOf(el),rects:[],gap:8,y0:y,y,dy:0,sc:0,comp:0,id,ready:false};
-  document.body.classList.add('dragging');el.style.setProperty('--dy','0px');el.classList.add('drag');
-  M().style.minHeight=M().offsetHeight+'px';cards.forEach(c=>{c.style.height=c.offsetHeight+'px';c.classList.add('anim')});el.offsetHeight;
-  M().classList.add('reorder');cards.forEach(c=>c.style.height=colH(c)+'px');
-  const t0=performance.now();const anc=()=>{if(!D||D.ready)return;const L=g.getBoundingClientRect().top-D.dy,d=L-top0;if(Math.abs(d)>.5)scrollBy(0,d);
-   D.comp=top0-(g.getBoundingClientRect().top-D.dy);place();if(performance.now()-t0<T+40)requestAnimationFrame(anc)};requestAnimationFrame(anc);
-  D.tm=setTimeout(()=>{if(!D)return;cards.forEach(c=>{if(c!==el)c.classList.remove('anim');c.classList.add('shift')});el.classList.remove('shift');
-   D.rects=cards.map(c=>({top:c.getBoundingClientRect().top-(c===el?D.dy:0),height:c.offsetHeight}));D.ready=true;place()},T+50);
+  document.body.classList.add('dragging');m.style.minHeight=mh+'px';el.style.setProperty('--dy','0px');el.classList.add('drag');
+  els.forEach((x,i)=>{const dy=-before[i]-s;x.classList.add('flip');
+   if(isC(x)){const j=cards.indexOf(x),e=hd(x);x.style.clipPath=`inset(0 0 ${Math.max(0,o[i].height-ch[j])}px 0 round 14px)`;x.classList.add('pre');
+    if(x===el)x.style.setProperty('--fy',dy+rs+'px');else x.style.translate=`0 ${dy}px`;
+    e.classList.add('flip');e.style.translate=`0 ${-PT}px`}
+   else if(Math.abs(dy)>.5)x.style.translate=`0 ${dy}px`});
+  blur();
+  D.tm=setTimeout(()=>{if(!D||D.el!==el)return;
+   /* 套用真正版面：只關閉卡片與標題自身的轉場（不整區重算），先寫完再讀一次 */
+   const hs=cards.map(hd),off=x=>x.style.transition='none';cards.forEach(off);hs.forEach(off);
+   els.forEach(x=>{x.classList.remove('flip','pre');x.style.translate='';x.style.clipPath='';x.style.removeProperty('--fy')});hs.forEach(e=>{e.classList.remove('flip');e.style.translate=''});
+   m.classList.add('reorder');cards.forEach((c,j)=>{c.classList.toggle('anim',c===el);c.style.height=ch[j]+'px';c.classList.toggle('shift',c!==el)});el.classList.add('up');
+   const d=R(g).top-D.dy-top0;if(Math.abs(d)>.5)scrollBy(0,d);
+   D.comp=top0-(R(g).top-D.dy);
+   D.rects=cards.map(c=>({top:R(c).top-(c===el?D.dy:0),height:c.offsetHeight}));
+   cards.forEach(c=>c.style.transition='');hs.forEach(e=>e.style.transition='');
+   D.ready=true;place()},T+30);
   D.raf=requestAnimationFrame(tick)};
  document.addEventListener('pointermove',e=>{if(P&&e.pointerId===P.id){P.y=e.clientY;if(Math.hypot(e.clientX-P.x,e.clientY-P.oy)>10)unpress();return}
   if(!D||e.pointerId!==D.id)return;e.preventDefault();D.y=e.clientY;place()},{passive:false});
