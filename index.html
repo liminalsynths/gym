@@ -439,6 +439,30 @@ body.dragging{-webkit-user-select:none;user-select:none}
 .rin{width:60px;height:32px;border:0;border-radius:8px;background:var(--fill);text-align:center;font-size:16px;flex:none}
 #shv svg{width:100%;height:auto;display:block}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* 組數列：iOS 列表語彙（無整條色塊、圓形勾選、內縮分隔線、目前組圓角高亮） */
+.srow{min-height:52px}
+.srow:not(.hd) .sn{background:none;font-size:17px;font-weight:700;color:var(--ink);height:40px}
+.srow:not(.hd) .sn.tw{color:var(--tintT)}.srow:not(.hd) .sn.td{color:var(--purple)}
+.srow.done .sn{color:var(--green)}
+.srow .in{height:40px;border-radius:10px;font-size:18px}
+.srow .prev{font-size:15px;color:var(--ink3);font-weight:500}
+.srow.done{background:none}
+.swr>.srow.done,.swr>.srow.cur:not(.done){background:var(--card)}
+.srow.cur{box-shadow:none}
+.srow.cur::after{content:'';position:absolute;inset:3px 8px;border-radius:12px;background:var(--tintS);z-index:-1;pointer-events:none}
+.srow.cur.done::after{background:var(--fill2)}
+.swr+.swr>.srow::before{content:'';position:absolute;left:56px;right:0;top:0;height:.5px;background:var(--sep);pointer-events:none}
+@media(max-width:380px){.swr+.swr>.srow::before{left:46px}}
+.swr:has(>.srow.cur)+.swr>.srow::before,.swr>.srow.cur::before{opacity:0}
+.srow .ck span{width:30px;height:30px;border-radius:50%;background:none;box-shadow:inset 0 0 0 2px var(--ink3);color:transparent;transition:background .25s,box-shadow .25s,color .2s,transform .35s cubic-bezier(.34,1.56,.64,1)}
+.srow .ck svg{width:17px;height:17px}
+.srow .ck:active span{transform:scale(.88)}
+.srow.done .ck span{background:var(--greenF);box-shadow:inset 0 0 0 2px var(--greenF);color:#fff;transform:none}
+.srow.done .ck.pop span{animation:ckpop .38s cubic-bezier(.34,1.56,.64,1)}
+@keyframes ckpop{0%{transform:scale(.7)}100%{transform:scale(1)}}
+.srow.hd{font-size:12px;font-weight:600;letter-spacing:.3px;color:var(--ink3)}
+@media(prefers-reduced-motion:reduce){.srow.done .ck.pop span{animation:none}}
 </style>
 </head>
 <body>
@@ -1309,7 +1333,7 @@ document.addEventListener('click',e=>{unlock();
    if(s.b===''||s.b==null||(k==='car'&&(s.a===''||!+s.a))){const r=(FO&&!FO.closing&&FO.el.querySelector('#fr'+i+'-'+j))||$('#r'+i+'-'+j);r.classList.remove('shake');void r.offsetWidth;r.classList.add('shake');const inp=r.querySelector(s.b===''?'[data-f=b]':'[data-f=a]');inp&&inp.focus();return}
    if(s.a==='')s.a=0;s.done=true;if(k!=='car'){rest={end:Date.now()+S.set.rest*1000,total:S.set.rest}}}
   else s.done=false;
-  saveAct();render();break}
+  saveAct();render();if(s.done)document.querySelectorAll(`#r${i}-${j} .ck,#fr${i}-${j} .ck`).forEach(x=>x.classList.add('pop'));break}
  case 'delSet':{const e2=A.ex[i],old=clone(e2.sets),w=b.closest('.swr');const go=()=>{e2.sets.splice(j,1);saveAct();render();toast('已刪除一組',()=>{e2.sets=old;saveAct();render()})};
   if(w&&!matchMedia('(prefers-reduced-motion: reduce)').matches){w.style.height=w.offsetHeight+'px';w.style.setProperty('--sx',-w.offsetWidth+'px');void w.offsetHeight;w.classList.add('gone');w.style.height='0px';setTimeout(go,300)}else go();break}
  case 'usePrev':{const s=A.ex[i].sets[j],p=prevOf(A.ex[i].id,j);if(p){s.a=p.a;s.b=p.b;saveAct();render()}break}
