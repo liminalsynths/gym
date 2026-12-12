@@ -463,6 +463,15 @@ body.dragging{-webkit-user-select:none;user-select:none}
 @keyframes ckpop{0%{transform:scale(.7)}100%{transform:scale(1)}}
 .srow.hd{font-size:12px;font-weight:600;letter-spacing:.3px;color:var(--ink3)}
 @media(prefers-reduced-motion:reduce){.srow.done .ck.pop span{animation:none}}
+
+/* 圖示按鈕：新增動作／放棄訓練 */
+.exend{display:flex;justify-content:center;align-items:center;gap:18px;margin:6px 0 4px}
+.ib{display:grid;place-items:center;border-radius:50%;transition:transform .25s cubic-bezier(.34,1.56,.64,1),opacity .2s}
+.ib:active{transform:scale(.9)}
+.ib.add{width:64px;height:64px;background:var(--tint);color:#fff;box-shadow:0 6px 18px light-dark(rgba(245,106,0,.28),rgba(255,159,10,.22))}
+.ib.add svg{width:30px;height:30px;stroke-width:2.6}
+.ib.del{width:48px;height:48px;background:light-dark(rgba(215,0,21,.1),rgba(255,69,58,.18));color:var(--red)}
+.ib.del svg{width:22px;height:22px}
 </style>
 </head>
 <body>
@@ -985,8 +994,7 @@ function vActive(){const A=S.active,best=prMap(S.w.filter(w=>w.id!==A.edit)).bes
  <input class="wnote" id="wnote" value="${esc(A.note||'')}" placeholder="今天的備註…" aria-label="訓練備註" maxlength="200">
  <div class="astats"><div><b data-vol>${fN(toU(wVol(A)))}</b><small>${U()}</small><p>訓練量</p></div><div><b data-sets>${wSets(A)}</b><small>組</small><p>已完成正式組</p></div><div><b>${A.ex.length}</b><small>個</small><p>動作</p></div></div>
  ${A.ex.length?A.ex.map((e,i)=>exCard(e,i,best)).join(''):`<div class="empty card">${ICON.bell}<b>加入第一個動作</b>從動作庫挑選，或建立自訂動作。</div>`}
- <button class="btn" data-a="addEx">${ICON.plus}新增動作</button>
- <button class="btn plain" data-a="discard">${A.edit?'放棄修改':'放棄這次訓練'}</button>`}
+ <div class="exend"><button class="ib add" data-a="addEx" aria-label="新增動作" title="新增動作">${ICON.plus}</button><button class="ib del" data-a="discard" aria-label="${A.edit?'放棄修改':'放棄這次訓練'}" title="${A.edit?'放棄修改':'放棄這次訓練'}">${ICON.trash}</button></div>`}
 function evTxt(e){const k=ex(e.id).k,v=e.sets.reduce((t,x)=>t+sVol(x,k),0),p=lastSets(e.id,S.active&&S.active.edit),lv=p?p.reduce((t,x)=>t+sVol(x,k),0):0,d=v-lv;
  if(!v)return lv?`上次訓練量 ${fN(toU(lv))} ${U()}`:'尚無上次紀錄';
  return `本次 ${fN(toU(v))} ${U()}${lv?`　<span class="${d>=0?'up':'dn'}">較上次 ${d>=0?'+':'−'}${fN(Math.abs(toU(d)))}</span>`:''}`}
