@@ -358,8 +358,8 @@ textarea.fin{min-height:160px;font:14px/1.4 ui-monospace,Menlo,monospace}
 #focus.on .fo{transform:none}
 #focus.dr .fo,#focus.dr .fsc{transition:none}
 @media(min-width:700px){#focus .fo{height:calc(100% - 40px);border-radius:16px;bottom:20px}}
-.fhd{flex:none;padding:6px 16px 0;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}
-.fgrab{width:36px;height:5px;border-radius:3px;background:var(--ink3);margin:0 auto 10px}
+.fhd{flex:none;padding:8px 16px 0;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}
+.fgrab{width:36px;height:5px;border-radius:3px;background:var(--ink3);margin:0 auto 20px}
 .ftop{display:flex;align-items:center;gap:8px}
 .ftop h2{flex:1;min-width:0;margin:0;font-size:24px;font-weight:700;color:var(--tintT);line-height:1.25}
 .fnav{width:38px;height:38px;border-radius:50%;background:var(--fill2);display:grid;place-items:center;flex:none;color:var(--ink)}
@@ -1543,7 +1543,7 @@ function foRender(keep){if(!FO||FO.closing)return;const A=S.active;if(!A||!A.ex[
  const i=FO.i,e=A.ex[i],X=ex(e.id),k=X.k,sg=suggest(e),all=e.sets.length&&e.sets.every(s=>s.done),cur=foCur(e),el=FO.el;
  const dc=e.sets.filter(s=>s.done).length;FO.dc=dc;
  if(cur>=0)FO.j=cur;FO.cur=cur;
- el.querySelector('.fhd').innerHTML=`<div class="fgrab"></div><div class="ftop"><button class="fnav l" data-fo="prev" ${i>0?'':'disabled'} aria-label="上一個動作">${ICON.chev}</button><h2>${esc(X.name)}</h2><button class="fnav" data-fo="next" ${i<A.ex.length-1?'':'disabled'} aria-label="下一個動作">${ICON.chev}</button></div><p class="fsub">${esc(X.m)} · ${esc(X.eq)}${e.r?` · 目標 ${esc(e.r)} 次`:''} · 第 ${i+1}/${A.ex.length} 個動作 · 往下拉收起</p>`;
+ el.querySelector('.fhd').innerHTML=`<div class="fgrab"></div><div class="ftop"><button class="fnav l" data-fo="prev" ${i>0?'':'disabled'} aria-label="上一個動作">${ICON.chev}</button><h2>${esc(X.name)}</h2><button class="fnav" data-fo="next" ${i<A.ex.length-1?'':'disabled'} aria-label="下一個動作">${ICON.chev}</button></div><p class="fsub">${esc(X.m)} · ${esc(X.eq)}${e.r?` · 目標 ${esc(e.r)} 次`:''} · 第 ${i+1}/${A.ex.length} 個動作</p>`;
  const L=el.querySelector('.flist'),st=L.scrollTop;
  L.innerHTML=`<div class="fcard"><div class="ctl"><div class="step"><button data-a="setDn" data-i="${i}" aria-label="減少一組">−</button><b>${e.sets.length} 組</b><button data-a="addSet" data-i="${i}" aria-label="增加一組">＋</button></div>
   ${sg?`<button class="sug" data-a="sug" data-i="${i}" aria-label="套用建議：${esc(sg.why)}">建議 ${wD(sg.a)} × ${sg.b}</button>`:'<span></span>'}
@@ -1558,7 +1558,7 @@ function foTick(){if(!FO||FO.closing)return;const A=S.active;if(!A||!A.ex[FO.i])
  if(mode!==FO.mode){FO.mode=mode;FO.sec=-1;const lab=cur>=0?foLab(e,cur):'',i=FO.i,nx=FO.i<A.ex.length-1;
   ring.className='fring '+mode;
   ring.innerHTML=`<svg viewBox="0 0 220 220" aria-hidden="true"><circle class="trk" cx="110" cy="110" r="${FR}" fill="none" stroke-width="14"/><circle class="arc" cx="110" cy="110" r="${FR}" fill="none" stroke-width="14" stroke-linecap="round" stroke-dasharray="${FC}" stroke-dashoffset="${FC}"/></svg>
-   <div class="fc" role="timer"><small>${mode==='rest'?'組間休息':mode==='done'?'這個動作完成了':mode==='ready'?`第 ${esc(lab)} 組`:`第 ${esc(lab)} 組 · 做組中`}</small><b data-fr>${mode==='done'?'✓':'0:00'}</b><em data-fe>${mode==='rest'?`下一組：第 ${esc(lab||'—')} 組`:mode==='work'?'這組已經做了':mode==='ready'?'':`${e.sets.filter(s=>s.done).length} 組完成`}</em></div>`;
+   <div class="fc" role="timer"><small>${mode==='rest'?'組間休息':mode==='done'?'這個動作完成了':mode==='ready'?`第 ${esc(lab)} 組`:`第 ${esc(lab)} 組 · 做組中`}</small><b data-fr>${mode==='done'?'✓':'0:00'}</b><em data-fe>${mode==='rest'?(cur>=0?`下一組：第 ${esc(lab)} 組`:nx?`下一個：${esc(ex(A.ex[i+1].id).name)}`:'全部完成'):mode==='work'?'這組已經做了':mode==='ready'?'':`${e.sets.filter(s=>s.done).length} 組完成`}</em></div>`;
   ctl.innerHTML=mode==='rest'?`<button class="fbtn" data-a="restAdd" data-v="-15">−15</button><button class="fbtn" data-a="restAdd" data-v="15">+15</button><button class="fbtn tn" data-fo="start" aria-label="略過休息，開始下一組">${ICON.play}開始</button>`
    :mode==='ready'?`<button class="fbtn tn" data-fo="start">${ICON.play}開始</button><button class="fbtn" data-a="check" data-i="${i}" data-j="${cur}" aria-label="直接完成第 ${esc(lab)} 組">${ICON.check}</button>`
    :mode==='work'?`<button class="fbtn go" data-a="check" data-i="${i}" data-j="${cur}">完成第 ${esc(lab)} 組</button>`
