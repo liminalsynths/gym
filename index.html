@@ -522,6 +522,7 @@ body.dragging{-webkit-user-select:none;user-select:none}
 .wksel{position:absolute;z-index:0;border-radius:50%;background:var(--ink);pointer-events:none}
 .dcell b{transition:background .2s,color .2s}
 .dcell.mv b{background:transparent!important;color:var(--ink)!important}
+.btn .bl{display:inline-block}.btn .blg{position:absolute;left:50%;top:50%;white-space:nowrap;pointer-events:none}
 </style>
 </head>
 <body>
@@ -1121,7 +1122,10 @@ function morph(fn,dir=0,moveSel=true){const m=$('#main');
  if(B.c&&C.c&&B.c.textContent!==C.c.textContent){const h=B.c.parentElement,hr=rel(h);ghost('c',h,Rc.c.left-hr.left,Rc.c.top-hr.top);inA(B.c)}
  if(B.lg&&(!C.lg||B.lg.textContent!==C.lg.textContent))B.lg.animate([{opacity:0},{opacity:1}],{duration:300,easing:'ease-out'});
  m.querySelectorAll('.dbars .stk').forEach((e,i)=>{const nh=e.offsetHeight,oh=bars[i]||0;if(nh>0&&Math.abs(nh-oh)>.5)e.animate([{transform:`scaleY(${oh/nh})`},{transform:'none'}],{duration:520,easing:EZ})});
- document.querySelectorAll('#float .cta .btn').forEach((b,i)=>{if(cta[i]!==undefined&&cta[i]!==b.textContent)b.animate([{opacity:.3,filter:'blur(3px)'},{opacity:1,filter:'blur(0)'}],{duration:300,easing:'ease-out'})});
+ document.querySelectorAll('#float .cta .btn').forEach((b,i)=>{const n=b.querySelector('.bl');if(!n||cta[i]===undefined||cta[i]===b.textContent)return;
+  const g=document.createElement('span');g.className='bl blg';g.textContent=cta[i];g.setAttribute('aria-hidden','true');b.style.position='relative';b.append(g);
+  g.animate([{opacity:1,transform:'translate(-50%,-50%)',filter:'blur(0)'},{opacity:0,transform:`translate(-50%,calc(-50% + ${-Y}px))`,filter:'blur(4px)'}],{duration:240,easing:'cubic-bezier(.4,0,1,1)',fill:'forwards'}).onfinish=()=>{g.remove();b.style.position=''};
+  n.animate([{opacity:0,transform:`translateY(${Y}px)`,filter:'blur(4px)'},{opacity:1,transform:'none',filter:'blur(0)'}],{duration:440,easing:EZ,delay:50,fill:'backwards'})});
  if(moveSel&&A.b&&B.b&&Rc.b){const nr=B.b.getBoundingClientRect(),dx=Rc.b.left-nr.left,dy=Rc.b.top-nr.top;
   if(Math.abs(dx)>1||Math.abs(dy)>1){const t=B.b.closest('.wkt'),tr=t.getBoundingClientRect(),c=B.b.closest('.dcell'),pl=document.createElement('i');pl.className='wksel';
    Object.assign(pl.style,{left:nr.left-tr.left+'px',top:nr.top-tr.top+'px',width:nr.width+'px',height:nr.height+'px'});t.prepend(pl);c.classList.add('mv');
@@ -1283,7 +1287,7 @@ function floatBar(){const f=$('#float');
   if(left<=0){f.innerHTML=`<div class="pill end"><div class="k"><small>休息結束</small><b>開始下一組</b></div><button class="pb" data-a="restSkip" style="background:rgba(255,255,255,.25)">好</button></div>`;return}
   f.innerHTML=`<div class="pill" role="timer" aria-label="組間休息" ${S.active?'data-a="restOpen" style="cursor:pointer"':''}><svg class="rr" viewBox="0 0 34 34" style="transform:rotate(-90deg)"><circle cx="17" cy="17" r="13" fill="none" stroke="var(--tintS)" stroke-width="4"/><circle cx="17" cy="17" r="13" fill="none" stroke="var(--tint)" stroke-width="4" stroke-linecap="round" stroke-dasharray="${c*p} ${c}"/></svg><div class="k" ${S.active?'role="button" tabindex="0" aria-label="打開做組卡"':''}><small>組間休息</small><b data-rest>${clock(left)}</b></div><button class="pb" data-a="restAdd" data-v="-15">−15</button><button class="pb" data-a="restAdd" data-v="15">+15</button><button class="pb" data-a="restSkip">略過</button></div>`;return}
  if(S.active&&(tab!=='train'||mini)){f.innerHTML=`<button class="pill" data-a="goTrain"><div class="k"><small>${S.active.edit?'編輯中':S.active.pz?'已暫停':'訓練進行中'}</small><b>${esc(S.active.name)} · <span data-clock>${clock(elapsed(S.active)/1000)}</span></b></div>${ICON.chev}</button>`;return}
- if(tab==='train'&&!S.active){const past=SEL<dkey(Date.now());f.innerHTML=`<div class="cta"><button class="btn g2" data-a="startEmpty">${past?'補記空白訓練':'空白訓練'}</button>${S.w.length?`<button class="btn" data-a="loadPrev">${past?'補記：載入紀錄':'載入上次紀錄'}</button>`:`<button class="btn" data-a="tplPick">從課表開始</button>`}</div>`;return}
+ if(tab==='train'&&!S.active){const past=SEL<dkey(Date.now());f.innerHTML=`<div class="cta"><button class="btn g2" data-a="startEmpty"><span class="bl">${past?'補記空白訓練':'空白訓練'}</span></button>${S.w.length?`<button class="btn" data-a="loadPrev"><span class="bl">${past?'補記：載入紀錄':'載入上次紀錄'}</span></button>`:`<button class="btn" data-a="tplPick"><span class="bl">從課表開始</span></button>`}</div>`;return}
  f.innerHTML=''}
 setInterval(()=>{if(S.active)document.querySelectorAll('[data-clock]').forEach(e=>{e.textContent=clock(elapsed(S.active)/1000)});
  if(rest){const left=(rest.end-Date.now())/1000;if(left<=0&&!rest.rang){rest.rang=true;beep();floatBar();const R=rest;setTimeout(()=>{if(rest===R){rest=null;floatBar()}},6000)}else if(left>0){const t=document.querySelector('[data-rest]');if(t){t.textContent=clock(left);const c=2*Math.PI*13,arc=document.querySelector('#float .rr circle:last-child');if(arc)arc.setAttribute('stroke-dasharray',`${c*Math.max(0,left/rest.total)} ${c}`)}else floatBar()}}},1000);
