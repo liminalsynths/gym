@@ -501,6 +501,8 @@ body.dragging{-webkit-user-select:none;user-select:none}
 .hmn button{width:36px;height:36px;display:grid;place-items:center;color:var(--tintT);font-size:24px;line-height:1;border-radius:50%;transition:opacity .2s,transform .2s}
 .hmn button:active{transform:scale(.88)}.hmn button:disabled{opacity:.25}
 .hm,.hml{will-change:transform}
+.strip{touch-action:pan-y;-webkit-user-select:none;user-select:none;overflow:hidden;position:relative}
+.strip .dcell{will-change:transform}
 </style>
 </head>
 <body>
@@ -1077,6 +1079,24 @@ function hmPage(d){const old=document.querySelector('.hmc');if(!old)return;const
  HOFF=nx;const t=document.createElement('div');t.innerHTML=heat(L);const nw=t.firstElementChild;old.replaceWith(nw);
  nw.querySelectorAll('.hm,.hml').forEach(el=>el.animate([{transform:`translateX(${d*48}px)`,opacity:0},{transform:'none',opacity:1}],{duration:380,easing:'cubic-bezier(.32,.72,0,1)'}));
  try{navigator.vibrate&&navigator.vibrate(6)}catch(e){}}
+/* 週列左右撥換週 */
+{let G=null;
+ const set=(el,x,tr)=>{const n=el.querySelectorAll('.nav'),L=n[0].offsetLeft+n[0].offsetWidth,Rr=n[1].offsetLeft;
+  el.querySelectorAll('.dcell').forEach(c=>{const w=c.offsetWidth,a=c.offsetLeft+x,o=x?Math.max(0,Math.min(1,1-Math.max(L-a,a+w-Rr,0)/(w*.7))):1;
+   c.style.transition=tr?tr+',opacity .3s':'none';c.style.transform=x?`translateX(${x}px)`:'';c.style.opacity=x?o:''})};
+ document.addEventListener('pointerdown',e=>{const el=e.target.closest('.strip');if(!el||e.button>0||e.target.closest('.nav'))return;G={el,x:e.clientX,y:e.clientY,t:performance.now(),dx:0,on:false}});
+ document.addEventListener('pointermove',e=>{if(!G)return;const dx=e.clientX-G.x,dy=e.clientY-G.y;
+  if(!G.on){if(Math.abs(dx)<8)return;if(Math.abs(dy)>Math.abs(dx)){G=null;return}G.on=true}
+  const blocked=dx<0&&WOFF>=0;G.dx=dx;set(G.el,blocked?dx*.25:dx)});
+ const up=e=>{if(!G)return;const g=G;G=null;if(!g.on)return;
+  const sw=ev=>{ev.stopPropagation();ev.preventDefault()};addEventListener('click',sw,true);setTimeout(()=>removeEventListener('click',sw,true),350);
+  const dt=performance.now()-g.t,dx=g.dx,dir=dx>0?-1:1,go=e.type==='pointerup'&&(Math.abs(dx)>60||(Math.abs(dx)>30&&dt<300))&&!(dir>0&&WOFF>=0);
+  if(!go){set(g.el,0,'transform .35s cubic-bezier(.32,.72,0,1)');return}
+  const w=g.el.getBoundingClientRect().width;set(g.el,-dir*w*.6,'transform .16s ease-in');
+  setTimeout(()=>{WOFF=Math.min(0,WOFF+dir);const now=Date.now();SEL=WOFF===0?dkey(now):dkey(addDays(weekStart(now),7*WOFF));render();
+   const st=document.querySelector('.strip');if(!st)return;try{navigator.vibrate&&navigator.vibrate(6)}catch(_){}
+   st.querySelectorAll('.dcell').forEach(c=>c.animate([{transform:`translateX(${dir*w*.6}px)`,opacity:0},{transform:'none',opacity:1}],{duration:340,easing:'cubic-bezier(.32,.72,0,1)'}))},150)};
+ document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up)}
 /* 熱度圖：手指滑過顯示日期；快速左右撥換頁 */
 {let on=null,cur=null,F=null;
  const tip=()=>on&&on.closest('.hmc').querySelector('.hmtip');
