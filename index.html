@@ -381,6 +381,8 @@ textarea.fin{min-height:160px;font:14px/1.4 ui-monospace,Menlo,monospace}
 .fctl{flex:none;display:flex;gap:10px;justify-content:center;padding:6px 16px 14px;flex-wrap:wrap}
 .fbtn{min-height:50px;min-width:72px;padding:0 18px;border-radius:25px;background:var(--fill);font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
 .fbtn.go{flex:1;max-width:340px;background:var(--greenF);color:#fff}
+.fbtn{display:inline-flex;align-items:center;justify-content:center;gap:6px}.fbtn svg{width:20px;height:20px}
+.fring.ready [data-fr]{opacity:.35}
 .fbtn.tn{flex:1;max-width:340px;background:var(--tint);color:#fff}
 .flist{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 12px calc(20px + env(safe-area-inset-bottom,0px))}
 .fcard{background:var(--card);border-radius:14px;overflow:hidden;padding:8px 0 6px}
@@ -1537,7 +1539,7 @@ function closeFocus(){if(!FO||FO.closing)return;const f=FO;f.closing=true;cancel
  requestAnimationFrame(()=>{f.el.classList.remove('on')});setTimeout(()=>{f.el.remove();if(FO===f)FO=null;if(!stack.length)document.body.style.overflow=''},520)}
 function foRender(keep){if(!FO||FO.closing)return;const A=S.active;if(!A||!A.ex[FO.i]){closeFocus();return}
  const i=FO.i,e=A.ex[i],X=ex(e.id),k=X.k,sg=suggest(e),all=e.sets.length&&e.sets.every(s=>s.done),cur=foCur(e),el=FO.el;
- const dc=e.sets.filter(s=>s.done).length;if(FO.dc>=0&&dc>FO.dc&&!rest)FO.t0=Date.now();FO.dc=dc;
+ const dc=e.sets.filter(s=>s.done).length;FO.dc=dc;
  if(cur>=0)FO.j=cur;FO.cur=cur;
  el.querySelector('.fhd').innerHTML=`<div class="fgrab"></div><div class="ftop"><button class="fnav l" data-fo="prev" ${i>0?'':'disabled'} aria-label="上一個動作">${ICON.chev}</button><h2>${esc(X.name)}</h2><button class="fnav" data-fo="next" ${i<A.ex.length-1?'':'disabled'} aria-label="下一個動作">${ICON.chev}</button></div><p class="fsub">${esc(X.m)} · ${esc(X.eq)}${e.r?` · 目標 ${esc(e.r)} 次`:''} · 第 ${i+1}/${A.ex.length} 個動作 · 往下拉收起</p>`;
  const L=el.querySelector('.flist'),st=L.scrollTop;
@@ -1549,27 +1551,27 @@ function foRender(keep){if(!FO||FO.closing)return;const A=S.active;if(!A||!A.ex[
  if(!keep&&cur>=0){const r=L.querySelector('#fr'+i+'-'+cur);if(r){const a=r.getBoundingClientRect(),b=L.getBoundingClientRect();if(a.top<b.top||a.bottom>b.bottom)L.scrollTop+=a.top-b.top-b.height/3}}}
 const FR=96,FC=2*Math.PI*FR;
 function foTick(){if(!FO||FO.closing)return;const A=S.active;if(!A||!A.ex[FO.i])return;const e=A.ex[FO.i],now=Date.now(),ring=FO.el.querySelector('.fring'),ctl=FO.el.querySelector('.fctl');
- if(rest){FO.rEnd=rest.end}else if(FO.rEnd){FO.t0=Math.min(now,FO.rEnd);FO.rEnd=0}
  const left=rest?(rest.end-now)/1000:0,cur=FO.cur;
- const mode=rest&&left>0?'rest':cur<0?'done':'work';
- if(mode==='work'&&rest&&left<=0)FO.t0=Math.min(FO.t0>rest.end?FO.t0:rest.end,now);
+ const mode=rest&&left>0?'rest':cur<0?'done':FO.go===FO.i+'-'+cur?'work':'ready';
  if(mode!==FO.mode){FO.mode=mode;FO.sec=-1;const lab=cur>=0?foLab(e,cur):'',i=FO.i,nx=FO.i<A.ex.length-1;
   ring.className='fring '+mode;
   ring.innerHTML=`<svg viewBox="0 0 220 220" aria-hidden="true"><circle class="trk" cx="110" cy="110" r="${FR}" fill="none" stroke-width="14"/><circle class="arc" cx="110" cy="110" r="${FR}" fill="none" stroke-width="14" stroke-linecap="round" stroke-dasharray="${FC}" stroke-dashoffset="${FC}"/></svg>
-   <div class="fc" role="timer"><small>${mode==='rest'?'組間休息':mode==='done'?'這個動作完成了':`第 ${esc(lab)} 組 · 做組中`}</small><b data-fr>${mode==='done'?'✓':'0:00'}</b><em data-fe>${mode==='rest'?`下一組：第 ${esc(lab||'—')} 組`:mode==='work'?'這組已經做了':`${e.sets.filter(s=>s.done).length} 組完成`}</em></div>`;
-  ctl.innerHTML=mode==='rest'?`<button class="fbtn" data-a="restAdd" data-v="-15">−15</button><button class="fbtn" data-a="restAdd" data-v="15">+15</button><button class="fbtn tn" data-a="restSkip">略過休息</button>`
+   <div class="fc" role="timer"><small>${mode==='rest'?'組間休息':mode==='done'?'這個動作完成了':mode==='ready'?`第 ${esc(lab)} 組`:`第 ${esc(lab)} 組 · 做組中`}</small><b data-fr>${mode==='done'?'✓':'0:00'}</b><em data-fe>${mode==='rest'?`下一組：第 ${esc(lab||'—')} 組`:mode==='work'?'這組已經做了':mode==='ready'?'':`${e.sets.filter(s=>s.done).length} 組完成`}</em></div>`;
+  ctl.innerHTML=mode==='rest'?`<button class="fbtn" data-a="restAdd" data-v="-15">−15</button><button class="fbtn" data-a="restAdd" data-v="15">+15</button><button class="fbtn tn" data-fo="start" aria-label="略過休息，開始下一組">${ICON.play}開始</button>`
+   :mode==='ready'?`<button class="fbtn tn" data-fo="start">${ICON.play}開始</button><button class="fbtn" data-a="check" data-i="${i}" data-j="${cur}" aria-label="直接完成第 ${esc(lab)} 組">${ICON.check}</button>`
    :mode==='work'?`<button class="fbtn go" data-a="check" data-i="${i}" data-j="${cur}">完成第 ${esc(lab)} 組</button>`
    :nx?`<button class="fbtn go" data-fo="next">下一個動作 ›</button>`:`<button class="fbtn" data-fo="close">收起</button>`}
  const arc=ring.querySelector('.arc'),T=ring.querySelector('[data-fr]');let p=1,sec;
  if(mode==='rest'){p=Math.max(0,Math.min(1,left/rest.total));sec=Math.ceil(left)}
  else if(mode==='work'){const el=Math.max(0,(now-FO.t0)/1000);p=(el%60)/60;sec=Math.floor(el)}
  arc.setAttribute('stroke-dashoffset',String(FC*(1-p)));
- if(mode!=='done'&&sec!==FO.sec){FO.sec=sec;T.textContent=clock(sec)}}
+ if(mode==='ready')p=0;
+ if(mode!=='done'&&mode!=='ready'&&sec!==FO.sec){FO.sec=sec;T.textContent=clock(sec)}}
 function foLoop(){if(!FO||FO.closing)return;foTick();FO.raf=requestAnimationFrame(foLoop)}
 function foWire(el){const o=el.querySelector('.fo');
  el.querySelector('.fsc').onclick=closeFocus;
  el.addEventListener('click',e=>{const b=e.target.closest('[data-fo]');if(!b||!FO)return;const A=S.active,v=b.dataset.fo;
-  if(v==='close')closeFocus();else if(v==='prev'&&FO.i>0)openFocus(FO.i-1);else if(v==='next'&&A&&FO.i<A.ex.length-1)openFocus(FO.i+1)});
+  if(v==='start'){if(FO.cur>=0){FO.go=FO.i+'-'+FO.cur;FO.t0=Date.now();if(rest){rest=null;floatBar()}FO.mode='';foTick()}}else if(v==='close')closeFocus();else if(v==='prev'&&FO.i>0)openFocus(FO.i-1);else if(v==='next'&&A&&FO.i<A.ex.length-1)openFocus(FO.i+1)});
  /* 往下拉收起：拖曳標題區或計時圓環；清單捲到最上面時也可往下拉 */
  let d=null;const L=()=>el.querySelector('.flist');
  el.addEventListener('pointerdown',e=>{if(!FO||FO.closing||e.button>0)return;const z=e.target.closest('.fhd,.fring,.flist');if(!z||e.target.closest('button,input,a'))return;
