@@ -152,6 +152,7 @@ box-shadow:inset 0 1px 0 light-dark(rgba(255,255,255,.9),rgba(255,255,255,.22)),
 .hm i{aspect-ratio:1;border-radius:3px;background:var(--fill)}
 .hm i.l1{background:color-mix(in srgb,var(--tint) 40%,var(--fill))}.hm i.l2{background:color-mix(in srgb,var(--tint) 70%,var(--fill))}.hm i.l3{background:var(--tint)}
 .hm i.now{box-shadow:0 0 0 2px var(--ink)}
+.hm i.now:not(.l1,.l2,.l3,.rs,.sel){box-shadow:none}
 .hm i.fut{background:none}
 .hml{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:3px;font-size:13px;color:var(--ink2);margin-bottom:4px;white-space:nowrap}
 .srch{position:relative;margin:14px 0}
