@@ -268,7 +268,7 @@ textarea.fin{min-height:160px;font:14px/1.4 ui-monospace,Menlo,monospace}
 .det .sl.best{font-weight:700}
 .det .sl i{font-style:normal;color:var(--ink2)}
 .plate{height:180px}
-:root{--bodyN:light-dark(#c7c7cc,#48484a);--bodyB:light-dark(#e3e3e8,#2c2c2e)}
+:root{--bodyN:light-dark(#c7c7cc,#48484a);--bodyB:light-dark(#e3e3e8,#2c2c2e);--bodyN2:light-dark(#aeaeb2,#636366);--bodyB2:light-dark(#d8d8dd,#48484a)}
 [hidden]{display:none!important}
 .pcard{display:flex;align-items:center;gap:14px;width:100%;text-align:left;margin-top:14px}
 .pcard .ring{width:72px;height:72px;flex:none}.pcard .ring b{font-size:16px}
@@ -472,6 +472,19 @@ body.dragging{-webkit-user-select:none;user-select:none}
 .ib.add svg{width:30px;height:30px;stroke-width:2.6}
 .ib.del{width:48px;height:48px;background:light-dark(rgba(215,0,21,.1),rgba(255,69,58,.18));color:var(--red)}
 .ib.del svg{width:22px;height:22px}
+.rcard{display:block;width:100%;text-align:left;transition:transform .2s}.rcard:active{transform:scale(.97)}
+.rcard .ct{display:flex;align-items:center;justify-content:space-between}.rcard .ct svg{width:14px;height:14px;opacity:.5}
+.rbody svg{display:block;width:100%;max-height:300px}
+.rleg{display:flex;justify-content:center;gap:16px;margin-top:10px;font-size:12px;color:var(--ink2);font-variant-numeric:tabular-nums}
+.rleg span{display:flex;align-items:center;gap:5px}.rleg i{width:8px;height:8px;border-radius:50%}
+.rgrp{margin-top:14px}
+.rrow{gap:12px;transition:background .2s}.rrow.on{background:var(--tintS)}.rrow.na{opacity:.45}
+.rrow+.rrow::before{content:'';position:absolute;left:16px;right:0;top:0;height:.5px;background:var(--sep,rgba(128,128,128,.3))}
+.rk{width:84px;flex:none;display:flex;flex-direction:column}.rk b{font-size:16px;font-weight:600}.rk small{font-size:12px;color:var(--ink2);font-variant-numeric:tabular-nums;white-space:nowrap}
+.rbar{flex:1;height:6px;border-radius:3px;background:var(--fill);overflow:hidden}.rbar i{display:block;height:100%;border-radius:3px;transition:width .6s cubic-bezier(.32,.72,0,1)}
+.rv{width:56px;flex:none;text-align:right;display:flex;flex-direction:column;align-items:flex-end;font-variant-numeric:tabular-nums}
+.rv b{font-size:16px;font-weight:700}.rv b svg{width:20px;height:20px}
+.rv small{display:flex;align-items:center;gap:2px;font-size:11px;color:var(--ink2)}.rv small svg{width:11px;height:11px}
 </style>
 </head>
 <body>
@@ -901,8 +914,8 @@ function ring(v,max,size=112,sw=14){const r=size/2-sw/2-2,c=2*Math.PI*r,p=Math.m
 const MC={'胸':'#ff6b3d','背':'#3d8bff','肩':'#f5b800','腿':'#2fbf57','臀':'#b45fe0','二頭':'#ff3b6b','三頭':'#2fb0e8','核心':'#c08a4e','前臂':'#5ac8a8','全身':'#8e6cff','有氧':'#8e8e93'};
 const rc=p=>p<40?'#ff453a':p<80?'#ff9f0a':'#2fbf57';
 function body(fill,N='var(--bodyN)',B='var(--bodyB)',view='both'){const f=m=>fill(m)||B;
- const half=back=>back?`<path d="M49.5 27L36 37l6 9 7.5 6z" fill="${f('背')}"/><ellipse cx="27" cy="42" rx="9" ry="8" fill="${f('肩')}"/><path d="M41 48l8.5 7v37l-7.5-2Q32 70 34 51z" fill="${f('背')}"/><ellipse cx="22" cy="62" rx="6" ry="12" fill="${f('三頭')}"/><ellipse cx="19" cy="87" rx="5" ry="12" fill="${N}"/><circle cx="18" cy="103" r="4.5" fill="${N}"/><ellipse cx="41" cy="106" rx="9.5" ry="10" fill="${f('臀')}"/><ellipse cx="41" cy="137" rx="8.5" ry="19" fill="${f('腿')}"/><ellipse cx="40" cy="170" rx="7" ry="14" fill="${f('腿')}"/><ellipse cx="39" cy="190" rx="6" ry="3.5" fill="${N}"/>`
-  :`<ellipse cx="27" cy="42" rx="9" ry="8" fill="${f('肩')}"/><path d="M49.5 36H36q-7 4-5 14 5 8 18.5 6z" fill="${f('胸')}"/><ellipse cx="22" cy="62" rx="6" ry="12" fill="${f('二頭')}"/><ellipse cx="19" cy="87" rx="5" ry="12" fill="${N}"/><circle cx="18" cy="103" r="4.5" fill="${N}"/><rect x="40" y="59" width="9.5" height="38" rx="4" fill="${f('核心')}"/><path d="M38.5 60Q33 76 36 94h2.5z" fill="${f('核心')}"/><ellipse cx="41" cy="128" rx="9" ry="23" fill="${f('腿')}"/><ellipse cx="40" cy="170" rx="6" ry="15" fill="${f('腿')}"/><ellipse cx="39" cy="190" rx="6" ry="3.5" fill="${N}"/>`;
+ const half=back=>back?`<path d="M49.5 27L36 37l6 9 7.5 6z" fill="${f('背')}"/><ellipse cx="27" cy="42" rx="9" ry="8" fill="${f('肩')}"/><path d="M41 48l8.5 7v37l-7.5-2Q32 70 34 51z" fill="${f('背')}"/><ellipse cx="22" cy="62" rx="6" ry="12" fill="${f('三頭')}"/><ellipse cx="19" cy="87" rx="5" ry="12" fill="${f('前臂')}"/><circle cx="18" cy="103" r="4.5" fill="${N}"/><ellipse cx="41" cy="106" rx="9.5" ry="10" fill="${f('臀')}"/><ellipse cx="41" cy="137" rx="8.5" ry="19" fill="${f('腿')}"/><ellipse cx="40" cy="170" rx="7" ry="14" fill="${f('腿')}"/><ellipse cx="39" cy="190" rx="6" ry="3.5" fill="${N}"/>`
+  :`<ellipse cx="27" cy="42" rx="9" ry="8" fill="${f('肩')}"/><path d="M49.5 36H36q-7 4-5 14 5 8 18.5 6z" fill="${f('胸')}"/><ellipse cx="22" cy="62" rx="6" ry="12" fill="${f('二頭')}"/><ellipse cx="19" cy="87" rx="5" ry="12" fill="${f('前臂')}"/><circle cx="18" cy="103" r="4.5" fill="${N}"/><rect x="40" y="59" width="9.5" height="38" rx="4" fill="${f('核心')}"/><path d="M38.5 60Q33 76 36 94h2.5z" fill="${f('核心')}"/><ellipse cx="41" cy="128" rx="9" ry="23" fill="${f('腿')}"/><ellipse cx="40" cy="170" rx="6" ry="15" fill="${f('腿')}"/><ellipse cx="39" cy="190" rx="6" ry="3.5" fill="${N}"/>`;
  const fig=back=>`<circle cx="50" cy="14" r="10" fill="${N}"/><rect x="45" y="23" width="10" height="9" rx="3" fill="${N}"/>${half(back)}<g transform="matrix(-1 0 0 1 100 0)">${half(back)}</g>`;
  if(view!=='both')return `<svg viewBox="0 0 100 196" role="img" aria-label="肌群圖，${view==='back'?'背面':'正面'}">${fig(view==='back'?1:0)}</svg>`;
  return `<svg viewBox="0 0 210 196" role="img" aria-label="肌群圖，左為正面、右為背面">${fig(0)}<g transform="translate(110 0)">${fig(1)}</g></svg>`}
@@ -959,12 +972,21 @@ function protSheet(){const s=sheet({title:'蛋白質',left:'完成',body:'<div i
   else if(a==='addc'){const v=parseFloat(String(s.querySelector('#pgv').value).replace(',','.'));if(!(v>0&&v<=300)){s.querySelector('#pgv').focus();return}S.pro[k]=[...(S.pro[k]||[]),{g:Math.round(v*10)/10,n:'自訂'}];savePro();d()}
   else if(a==='del'){const old=(S.pro[k]||[]).slice();S.pro[k]=old.filter((_,i)=>i!==+x.dataset.i);savePro();d();toast('已刪除',()=>{S.pro[k]=old;savePro();d()})}}}
 function streakW(L){const ws=weekStart(Date.now());let n=0;for(let i=0;i<520;i++){const a=addDays(ws,-7*i),b=addDays(a,7);if(L.some(w=>w.start>=a&&w.start<b))n++;else if(i===0)continue;else break}return n}
-function recovery(L){const now=Date.now(),res={};
+function recDet(L){const now=Date.now(),res={};
  for(const m of MUS){if(m==='有氧'||m==='全身')continue;let last=null,n=0;
   for(const w of L){const c=w.ex.reduce((t,e)=>t+(ex(e.id).m===m?e.sets.filter(x=>x.done&&x.t!=='w').length:0),0);if(c){last=w;n=c;break}}
   if(!last)continue;
-  const need=Math.min(72,36+4*n),h=(now-last.end)/36e5;res[m]=Math.max(0,Math.min(100,Math.round(h/need*100)))}
+  const need=Math.min(72,36+4*n),h=(now-last.end)/36e5;res[m]={p:Math.max(0,Math.min(100,Math.round(h/need*100))),n,h,need}}
  return res}
+function recovery(L){const d=recDet(L),r={};for(const m in d)r[m]=d[m].p;return r}
+function recSheet(){const s=sheet({title:'肌肉恢復',left:'完成',body:'<div id="rv"></div>'});let hl=null;
+ const ago=h=>h<1?'剛剛':h<24?`${Math.floor(h)} 小時前`:`${Math.floor(h/24)} 天前`;
+ const d=()=>{const D=recDet(S.w),ms=MUS.filter(m=>m!=='有氧'&&m!=='全身').sort((a,b)=>(D[a]?D[a].p:101)-(D[b]?D[b].p:101)||(D[a]?D[a].h:0)-(D[b]?D[b].h:0));
+  s.querySelector('#rv').innerHTML=`<div class="card rbody">${body(m=>(hl&&m!==hl)?null:D[m]?rc(D[m].p):null,'var(--bodyN2)','var(--bodyB2)')}<div class="rleg"><span><i style="background:#ff453a"></i>&lt;40%</span><span><i style="background:#ff9f0a"></i>40–79%</span><span><i style="background:#2fbf57"></i>≥80%</span></div></div>
+  <div class="grp rgrp">${ms.map(m=>{const x=D[m];return `<button class="row rrow ${hl===m?'on':''} ${x?'':'na'}" data-x="hl" data-m="${m}" aria-pressed="${hl===m}"><span class="rk"><b>${m}</b><small>${x?`${ago(x.h)} · ${x.n} 組`:'無紀錄'}</small></span><span class="rbar"><i style="width:${x?x.p:0}%;background:${x?rc(x.p):'transparent'}"></i></span><span class="rv">${x?(x.p>=100?`<b style="color:${rc(100)}">${ICON.check}</b>`:`<b style="color:${rc(x.p)}">${x.p}%</b><small>${ICON.timer}${Math.ceil(x.need-x.h)}h</small>`):'—'}</span></button>`}).join('')}</div>
+  <p class="cap">依各肌群最後一次訓練推算：基本 36 小時，每多 1 個正式組加 4 小時，最多 72 小時。僅供參考。</p>`};
+ d();
+ s.querySelector('.shb').onclick=e=>{const x=e.target.closest('[data-x=hl]');if(!x)return;hl=hl===x.dataset.m?null:x.dataset.m;d()}}
 function vTrain(){if(S.active&&!mini)return vActive();
  const now=Date.now(),tk=dkey(now),ws=addDays(weekStart(now),7*WOFF),L=S.w,selT=keyT(SEL),res=prMap(L).res;
  const days=Array.from({length:7},(_,i)=>addDays(ws,i)),dayW=k=>L.filter(w=>dkey(w.start)===k);
@@ -980,10 +1002,9 @@ function vTrain(){if(S.active&&!mini)return vActive();
    <div class="dbars" role="img" aria-label="每天的正式組數，依肌群分色">${dv.map((m,i)=>`<div class="db"><div class="stk" style="height:${tot[i]/mx*100}%">${Object.entries(m).map(([g,v])=>`<i style="flex:${v};background:${MC[g]||'#8e8e93'}" title="${esc(g)} ${v} 組"></i>`).join('')}</div></div>`).join('')}</div>
    <div class="dlab">${days.map(t=>`<span>${WD[new Date(t).getDay()]}</span>`).join('')}</div>
    ${usedM.length?`<div class="leg">${usedM.map(g=>`<span><i style="background:${MC[g]||'#8e8e93'}"></i>${esc(g)}</span>`).join('')}</div>`:''}</div>
-  <div class="card"><p class="ct">肌肉恢復（估算）</p><div class="bodyc">${body(m=>rec[m]!=null?rc(rec[m]):null)}</div>
-   ${low.length?'':'<p class="cap" style="margin:8px 0 0;text-align:center">訓練後會標出各肌群的恢復度</p>'}<div class="rlist">${low.map(([m,p])=>`<div><b>${m}</b><span style="color:${rc(p)}">${p}%</span></div>`).join('')}</div></div>
+  <button class="card rcard" data-a="recov" aria-label="肌肉恢復，查看全部肌群"><p class="ct">肌肉恢復${ICON.chev}</p><div class="bodyc">${body(m=>rec[m]!=null?rc(rec[m]):null)}</div>
+   ${low.length?'':'<p class="cap" style="margin:8px 0 0;text-align:center">訓練後會標出各肌群的恢復度</p>'}<div class="rlist">${low.map(([m,p])=>`<div><b>${m}</b><span style="color:${rc(p)}">${p}%</span></div>`).join('')}</div></button>
  </div>
- <p class="cap" style="margin:8px 4px 0">恢復度依各肌群最後一次訓練推算：基本 36 小時，每多 1 個正式組加 4 小時，最多 72 小時。僅供參考。</p>
  ${protCard()}
  <h2 class="sh">我的課表<button class="lnk" data-a="newTpl">＋ 新課表</button></h2>
  ${S.tpl.length?`<div class="tgrid">${S.tpl.map((t,i)=>`<div class="tcard"><button class="tmain" data-a="startTpl" data-i="${i}"><b>${esc(t.name)}</b><span>${t.items.map(x=>esc(ex(x.id).name)).join('、')}</span><em>${t.items.length} 個動作 · ${t.items.reduce((s,x)=>s+x.n,0)} 組　開始 ›</em></button><button class="more" data-a="tplMenu" data-i="${i}" aria-label="${esc(t.name)} 選項">${ICON.dots}</button></div>`).join('')}</div>`:'<p class="cap">還沒有課表。完成一次訓練後可以「存為課表」。</p>'}`}
@@ -1354,6 +1375,7 @@ document.addEventListener('click',e=>{unlock();
  case 'met':P.m=i;render();break;
  case 'bw':bwSheet();break;
  case 'prot':protSheet();break;
+ case 'recov':recSheet();break;
  case 'lib':picker({title:'動作庫',multi:false,browse:true});break;
  case 'tpls':{const s=sheet({title:'課表',left:'完成',body:'<div class="grp" id="tl"></div><button class="btn soft" data-x="new">新課表</button>',onClose:render});
   const d=()=>{s.querySelector('#tl').innerHTML=S.tpl.map((t,k)=>`<div class="row"><span class="k">${esc(t.name)}<small style="display:block;font-size:13px;color:var(--ink2)">${t.items.length} 個動作</small></span><button class="lnk" data-x="ed" data-k="${k}">編輯</button><button class="more" style="position:static;color:var(--red)" data-x="rm" data-k="${k}" aria-label="刪除">✕</button></div>`).join('')||'<div class="row"><span class="k" style="color:var(--ink2)">沒有課表</span></div>'};d();
