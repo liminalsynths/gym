@@ -1473,7 +1473,7 @@ document.addEventListener('click',e=>{unlock();
    if(s.b===''||s.b==null||(k==='car'&&(s.a===''||!+s.a))){const r=(FO&&!FO.closing&&FO.el.querySelector('#fr'+i+'-'+j))||$('#r'+i+'-'+j);r.classList.remove('shake');void r.offsetWidth;r.classList.add('shake');const inp=r.querySelector(s.b===''?'[data-f=b]':'[data-f=a]');inp&&inp.focus();return}
    if(s.a==='')s.a=0;s.done=true;if(k!=='car'){rest={end:Date.now()+S.set.rest*1000,total:S.set.rest}}}
   else s.done=false;
-  saveAct();render();if(s.done)document.querySelectorAll(`#r${i}-${j} .ck,#fr${i}-${j} .ck`).forEach(x=>x.classList.add('pop'));break}
+  saveAct();render();if(s.done){document.querySelectorAll(`#r${i}-${j} .ck,#fr${i}-${j} .ck`).forEach(x=>x.classList.add('pop'));if(!FO){const A0=S.active;setTimeout(()=>{if(!FO&&S.active===A0&&!mini&&tab==='train'&&A0.ex[i]===e2&&s.done)openFocus(i)},280)}}break}
  case 'delSet':{const e2=A.ex[i],old=clone(e2.sets),w=b.closest('.swr');const go=()=>{e2.sets.splice(j,1);saveAct();render();toast('已刪除一組',()=>{e2.sets=old;saveAct();render()})};
   if(w&&!matchMedia('(prefers-reduced-motion: reduce)').matches){w.style.height=w.offsetHeight+'px';w.style.setProperty('--sx',-w.offsetWidth+'px');void w.offsetHeight;w.classList.add('gone');w.style.height='0px';setTimeout(go,300)}else go();break}
  case 'usePrev':{const s=A.ex[i].sets[j],p=prevOf(A.ex[i].id,j);if(p){s.a=p.a;s.b=p.b;saveAct();render()}break}
