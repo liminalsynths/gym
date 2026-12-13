@@ -507,6 +507,10 @@ body.dragging{-webkit-user-select:none;user-select:none}
 .wkt{position:relative;will-change:transform}
 .wkp{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
 .wkp.p,.wkp.n{position:absolute;top:0;width:100%}.wkp.p{right:100%}.wkp.n{left:100%}
+.wkp{position:relative;z-index:1}
+.wksel{position:absolute;z-index:0;border-radius:50%;background:var(--ink);pointer-events:none}
+.dcell b{transition:background .2s,color .2s}
+.dcell.mv b{background:transparent!important;color:var(--ink)!important}
 </style>
 </head>
 <body>
@@ -1086,6 +1090,31 @@ function hmPage(d){const old=document.querySelector('.hmc');if(!old)return;const
  HOFF=nx;const t=document.createElement('div');t.innerHTML=heat(L);const nw=t.firstElementChild;old.replaceWith(nw);
  nw.querySelectorAll('.hm,.hml').forEach(el=>el.animate([{transform:`translateX(${d*48}px)`,opacity:0},{transform:'none',opacity:1}],{duration:380,easing:'cubic-bezier(.32,.72,0,1)'}));
  try{navigator.vibrate&&navigator.vibrate(6)}catch(e){}}
+/* 首頁換日／換週的內容過渡：標題與卡片內容交叉淡化＋側滑＋模糊，卡片高度與長條圖平滑變化，選取圓點移動 */
+const RM=matchMedia('(prefers-reduced-motion: reduce)'),EZ='cubic-bezier(.32,.72,0,1)';
+function morph(fn,dir=0,moveSel=true){const m=$('#main');
+ if(RM.matches||tab!=='train'||(S.active&&!mini)||!m.querySelector('.top h1')){fn();return}
+ const pick=()=>({t:m.querySelector('.top h1'),d:m.querySelector('.strip+*'),c:m.querySelector('.duo>.card:first-child .cv'),lg:m.querySelector('.duo>.card:first-child .leg'),b:m.querySelector('.wkp:not(.p):not(.n) .dcell[aria-pressed=true] b')});
+ const A=pick(),Rc={},C={},H={};for(const k in A)if(A[k]){Rc[k]=A[k].getBoundingClientRect();C[k]=A[k].cloneNode(true);H[k]=A[k].outerHTML}
+ const bars=[...m.querySelectorAll('.dbars .stk')].map(e=>e.offsetHeight),dh=A.d?A.d.offsetHeight:0,cta=[...document.querySelectorAll('#float .cta .btn')].map(b=>b.textContent);
+ fn();
+ const B=pick(),X=dir*24,sc=dir?1:.97;
+ const inA=el=>el.animate([{opacity:0,transform:`translateX(${X}px) scale(${sc})`,filter:'blur(4px)'},{opacity:1,transform:'none',filter:'blur(0)'}],{duration:440,easing:EZ,delay:50,fill:'backwards'});
+ const ghost=(k,host,l,t)=>{const g=C[k];g.setAttribute('aria-hidden','true');g.inert=true;g.removeAttribute('id');Object.assign(g.style,{position:'absolute',left:l+'px',top:t+'px',width:Rc[k].width+'px',margin:'0',pointerEvents:'none'});host.appendChild(g);
+  g.animate([{opacity:1,transform:'none',filter:'blur(0)'},{opacity:0,transform:`translateX(${-X}px) scale(${sc})`,filter:'blur(4px)'}],{duration:240,easing:'cubic-bezier(.4,0,1,1)',fill:'forwards'}).onfinish=()=>g.remove();return g};
+ const rel=el=>{if(getComputedStyle(el).position==='static'){el.style.position='relative';setTimeout(()=>{el.style.position=''},600)}return el.getBoundingClientRect()};
+ if(B.t&&C.t&&B.t.textContent!==C.t.textContent){const h=B.t.parentElement,hr=rel(h);ghost('t',h,Rc.t.left-hr.left,Rc.t.top-hr.top);inA(B.t)}
+ if(B.d&&C.d&&B.d.outerHTML!==H.d){const d=B.d,nh=d.offsetHeight;d.style.overflow='hidden';rel(d);const kids=[...d.children];
+  const g=ghost('d',d,0,0);Object.assign(g.style,{background:'transparent',boxShadow:'none',height:Rc.d.height+'px'});kids.forEach(inA);
+  if(Math.abs(nh-dh)>.5){const a=d.animate([{height:dh+'px'},{height:nh+'px'}],{duration:460,easing:EZ});a.onfinish=a.oncancel=()=>{d.style.overflow=''}}else setTimeout(()=>{d.style.overflow=''},500)}
+ if(B.c&&C.c&&B.c.textContent!==C.c.textContent){const h=B.c.parentElement,hr=rel(h);ghost('c',h,Rc.c.left-hr.left,Rc.c.top-hr.top);inA(B.c)}
+ if(B.lg&&(!C.lg||B.lg.textContent!==C.lg.textContent))B.lg.animate([{opacity:0},{opacity:1}],{duration:300,easing:'ease-out'});
+ m.querySelectorAll('.dbars .stk').forEach((e,i)=>{const nh=e.offsetHeight,oh=bars[i]||0;if(nh>0&&Math.abs(nh-oh)>.5)e.animate([{transform:`scaleY(${oh/nh})`},{transform:'none'}],{duration:520,easing:EZ})});
+ document.querySelectorAll('#float .cta .btn').forEach((b,i)=>{if(cta[i]!==undefined&&cta[i]!==b.textContent)b.animate([{opacity:.3,filter:'blur(3px)'},{opacity:1,filter:'blur(0)'}],{duration:300,easing:'ease-out'})});
+ if(moveSel&&A.b&&B.b&&Rc.b){const nr=B.b.getBoundingClientRect(),dx=Rc.b.left-nr.left,dy=Rc.b.top-nr.top;
+  if(Math.abs(dx)>1||Math.abs(dy)>1){const t=B.b.closest('.wkt'),tr=t.getBoundingClientRect(),c=B.b.closest('.dcell'),pl=document.createElement('i');pl.className='wksel';
+   Object.assign(pl.style,{left:nr.left-tr.left+'px',top:nr.top-tr.top+'px',width:nr.width+'px',height:nr.height+'px'});t.prepend(pl);c.classList.add('mv');
+   pl.animate([{transform:`translate(${dx}px,${dy}px)`},{transform:'none'}],{duration:420,easing:'cubic-bezier(.34,1.3,.64,1)'}).onfinish=()=>{c.classList.remove('mv');setTimeout(()=>pl.remove(),200)}}}}
 /* 週列左右撥換週：三週並排，跟手拖曳，放開磁吸到鄰週 */
 let wkBusy=false;
 function wkGo(dir,el,from=0,v=0){el=el||document.querySelector('.strip');if(!el||wkBusy)return false;
@@ -1093,7 +1122,7 @@ function wkGo(dir,el,from=0,v=0){el=el||document.querySelector('.strip');if(!el|
  if(nx>0){t.style.transition='transform .35s cubic-bezier(.32,.72,0,1)';t.style.transform='';return false}
  wkBusy=true;wkSide(el);const dist=w-Math.abs(from),dur=Math.round(Math.max(180,Math.min(380,v>0?dist/v*1.6:380)));
  t.style.transition=`transform ${dur}ms cubic-bezier(.25,1,.5,1)`;t.style.transform=`translateX(${-dir*w}px)`;
- let done=false;const fin=()=>{if(done)return;done=true;WOFF=nx;SEL=wkSel(nx);wkBusy=false;render();try{navigator.vibrate&&navigator.vibrate(6)}catch(_){}};
+ let done=false;const fin=()=>{if(done)return;done=true;wkBusy=false;morph(()=>{WOFF=nx;SEL=wkSel(nx);render()},dir,false);try{navigator.vibrate&&navigator.vibrate(6)}catch(_){}};
  t.addEventListener('transitionend',fin,{once:true});setTimeout(fin,dur+80);return true}
 function wkSide(el){const t=el.querySelector('.wkt');if(t.querySelector('.wkp.p'))return;
  t.insertAdjacentHTML('afterbegin',`<div class="wkp p" aria-hidden="true">${wkCells(WOFF-1,wkSel(WOFF-1))}</div>`);
@@ -1235,7 +1264,7 @@ function render(){ros.forEach(r=>r.disconnect());ros=[];
    lineChart($('#exfig'),pts,v=>mk==='v'?(k==='wr'?fN(toU(v)):fN(v)):mk==='s'?clock(v):mk==='km'?nf(v,1):mk==='r'?fN(v):nf(toU(v),1))}
   lineChart($('#bwfig'),DBW().slice().sort((a,b)=>a.d<b.d?-1:1).map(x=>({t:keyT(x.d),v:x.v})),v=>nf(toU(v),1))}
  scrollTo(0,y);floatBar();if(FO&&!FO.closing)foRender(true)}
-function go(t){if(t===tab){scrollTo({top:0,behavior:'smooth'});return}tab=t;try{history.replaceState(null,'','#'+t)}catch(e){}render();scrollTo(0,0)}
+function go(t){if(t===tab){scrollTo({top:0,behavior:'smooth'});return}tab=t;try{history.replaceState(null,'','#'+t)}catch(e){}render();scrollTo(0,0);if(!RM.matches)$('#main').animate([{opacity:0},{opacity:1}],{duration:220,easing:'ease-out'})}
 {const tb=document.querySelector('.tabbar');tb.addEventListener('pointerdown',()=>tb.classList.add('press'));['pointerup','pointercancel','pointerleave'].forEach(ev=>tb.addEventListener(ev,()=>tb.classList.remove('press')))}
 addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(['train','history','progress','more'].includes(h)&&h!==tab){tab=h;render()}});
 function floatBar(){const f=$('#float');
@@ -1413,8 +1442,8 @@ document.addEventListener('click',e=>{unlock();
  case 'startTpl':tplStart(S.tpl[i]);break;
  case 'tplPick':acts('選擇課表',S.tpl.map(t=>({t:t.name,fn:()=>tplStart(t)})));break;
  case 'loadPrev':loadPrev();break;
- case 'day':SEL=b.dataset.k;render();break;
- case 'offToggle':{const k=SEL,old=(S.off||[]).slice(),on=old.includes(k);S.off=on?old.filter(x=>x!==k):[...old,k].sort();saveMeta();render();toast(on?'已取消休息日':'已標記為休息日',()=>{S.off=old;saveMeta();render()});break}
+ case 'day':{const k=b.dataset.k;if(k===SEL)break;const d=k>SEL?1:-1;morph(()=>{SEL=k;render()},d);break}
+ case 'offToggle':{const k=SEL,old=(S.off||[]).slice(),on=old.includes(k);S.off=on?old.filter(x=>x!==k):[...old,k].sort();saveMeta();morph(render,0);toast(on?'已取消休息日':'已標記為休息日',()=>{S.off=old;saveMeta();render()});break}
  case 'hmPage':hmPage(+b.dataset.v);break;
  case 'wk':{if(wkGo(+b.dataset.v>0?1:-1))break;if(wkBusy)break;WOFF=Math.min(0,WOFF+ +b.dataset.v);const now=Date.now();SEL=WOFF===0?dkey(now):dkey(addDays(weekStart(now),7*WOFF));render();break}
  case 'streak':{const n=streakW(S.w);toast(n?`已連續 ${n} 週有訓練`:'本週完成一次訓練就開始累積');break}
