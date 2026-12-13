@@ -474,6 +474,10 @@ body.dragging{-webkit-user-select:none;user-select:none}
 .ib.del{width:48px;height:48px;background:light-dark(rgba(215,0,21,.1),rgba(255,69,58,.18));color:var(--red)}
 .ib.del svg{width:22px;height:22px}
 .rcard{display:flex;flex-direction:column;justify-content:flex-start;width:100%;text-align:left;transition:transform .2s}.rcard:active{transform:scale(.97)}
+.rcard .bodyc{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;padding:6px 0}
+.rcard .rlist{margin-top:auto}
+.wkh{display:flex;align-items:center;justify-content:space-between;gap:6px}.wkh .rd{display:inline-flex;align-items:center;gap:2px;color:var(--rest);font-variant-numeric:tabular-nums;white-space:nowrap}.wkh .rd svg{width:13px;height:13px}
+.duo .cv{white-space:nowrap}
 .rcard .ct{display:flex;align-items:center;justify-content:space-between}.rcard .ct svg{width:14px;height:14px;opacity:.5}
 .rbody svg{display:block;width:100%;max-height:300px}
 .rleg{display:flex;justify-content:center;gap:16px;margin-top:10px;font-size:12px;color:var(--ink2);font-variant-numeric:tabular-nums}
@@ -1027,7 +1031,7 @@ function vTrain(){if(S.active&&!mini)return vActive();
  <div class="strip"><button class="nav" data-a="wk" data-v="-1" aria-label="上一週">‹</button><div class="wkv"><div class="wkt"><div class="wkp">${wkCells(WOFF,SEL)}</div></div></div><button class="nav" data-a="wk" data-v="1" aria-label="下一週" ${WOFF>=0?'disabled':''}>›</button></div>
  ${selW.length?`<div class="grp" style="margin-bottom:14px">${selW.map(w=>`<button class="row" data-a="detail" data-id="${esc(w.id)}">${hRow(w,res)}</button>`).join('')}</div>`:(S.off||[]).includes(SEL)?`<div class="card restc on">${ICON.moon}<div><b>休息日</b><small>${SEL===tk?'今天':'這天'}已標記為休息</small></div><button class="btn sm g2" data-a="offToggle">取消</button></div>`:`<div class="card restc">${ICON.moon}<div><b>${SEL===tk?'今天':'這天'}沒有訓練</b><small>${SEL===tk?'開始訓練，或標記為休息日':'可補記訓練，或標記為休息日'}</small></div><button class="btn sm g2" data-a="offToggle">設為休息日</button></div>`}
  <div class="duo">
-  <div class="card"><p class="ct">${WOFF?'該週':'本週'}正式組數</p><p class="cv num">${tot.reduce((a,b)=>a+b,0)} <small>組 · ${wkL.length}/${S.set.goal} 次${(()=>{const n=(S.off||[]).filter(k=>{const t=keyT(k);return t>=ws&&t<addDays(ws,7)&&!dayW(k).length}).length;return n?` · 休 ${n} 天`:''})()}</small></p>
+  <div class="card">${(()=>{const n=(S.off||[]).filter(k=>{const t=keyT(k);return t>=ws&&t<addDays(ws,7)&&!dayW(k).length}).length;return `<p class="ct wkh">${WOFF?'該週':'本週'}正式組數${n?`<span class="rd" aria-label="休息 ${n} 天">${ICON.moon}${n}</span>`:''}</p>`})()}<p class="cv num">${tot.reduce((a,b)=>a+b,0)} <small>組 · ${wkL.length}/${S.set.goal} 次</small></p>
    <div class="dbars" role="img" aria-label="每天的正式組數，依肌群分色">${dv.map((m,i)=>`<div class="db"><div class="stk" style="height:${tot[i]/mx*100}%">${Object.entries(m).map(([g,v])=>`<i style="flex:${v};background:${MC[g]||'#8e8e93'}" title="${esc(g)} ${v} 組"></i>`).join('')}</div></div>`).join('')}</div>
    <div class="dlab">${days.map(t=>`<span>${WD[new Date(t).getDay()]}</span>`).join('')}</div>
    ${usedM.length?`<div class="leg">${usedM.map(g=>`<span><i style="background:${MC[g]||'#8e8e93'}"></i>${esc(g)}</span>`).join('')}</div>`:''}</div>
