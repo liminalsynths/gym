@@ -1102,10 +1102,10 @@ function morph(fn,dir=0,moveSel=true){const m=$('#main');
  const A=pick(),Rc={},C={},H={};for(const k in A)if(A[k]){Rc[k]=A[k].getBoundingClientRect();C[k]=A[k].cloneNode(true);H[k]=A[k].outerHTML}
  const bars=[...m.querySelectorAll('.dbars .stk')].map(e=>e.offsetHeight),dh=A.d?A.d.offsetHeight:0,cta=[...document.querySelectorAll('#float .cta .btn')].map(b=>b.textContent);
  fn();
- const B=pick(),X=dir*24,sc=dir?1:.97;
- const inA=el=>el.animate([{opacity:0,transform:`translateX(${X}px) scale(${sc})`,filter:'blur(4px)'},{opacity:1,transform:'none',filter:'blur(0)'}],{duration:440,easing:EZ,delay:50,fill:'backwards'});
+ const B=pick(),Y=dir*14,sc=dir?1:.97;
+ const inA=el=>el.animate([{opacity:0,transform:`translateY(${Y}px) scale(${sc})`,filter:'blur(4px)'},{opacity:1,transform:'none',filter:'blur(0)'}],{duration:440,easing:EZ,delay:50,fill:'backwards'});
  const ghost=(k,host,l,t)=>{const g=C[k];g.setAttribute('aria-hidden','true');g.inert=true;g.removeAttribute('id');Object.assign(g.style,{position:'absolute',left:l+'px',top:t+'px',width:Rc[k].width+'px',margin:'0',pointerEvents:'none'});host.appendChild(g);
-  g.animate([{opacity:1,transform:'none',filter:'blur(0)'},{opacity:0,transform:`translateX(${-X}px) scale(${sc})`,filter:'blur(4px)'}],{duration:240,easing:'cubic-bezier(.4,0,1,1)',fill:'forwards'}).onfinish=()=>g.remove();return g};
+  g.animate([{opacity:1,transform:'none',filter:'blur(0)'},{opacity:0,transform:`translateY(${-Y}px) scale(${sc})`,filter:'blur(4px)'}],{duration:240,easing:'cubic-bezier(.4,0,1,1)',fill:'forwards'}).onfinish=()=>g.remove();return g};
  const rel=el=>{if(getComputedStyle(el).position==='static'){el.style.position='relative';setTimeout(()=>{el.style.position=''},600)}return el.getBoundingClientRect()};
  if(B.t&&C.t&&B.t.textContent!==C.t.textContent){const h=B.t.parentElement,hr=rel(h);ghost('t',h,Rc.t.left-hr.left,Rc.t.top-hr.top);inA(B.t)}
  if(B.d&&C.d&&B.d.outerHTML!==H.d){const d=B.d,nh=d.offsetHeight;d.style.overflow='hidden';rel(d);const kids=[...d.children];
