@@ -502,8 +502,11 @@ body.dragging{-webkit-user-select:none;user-select:none}
 .hmn button{width:36px;height:36px;display:grid;place-items:center;color:var(--tintT);font-size:24px;line-height:1;border-radius:50%;transition:opacity .2s,transform .2s}
 .hmn button:active{transform:scale(.88)}.hmn button:disabled{opacity:.25}
 .hm,.hml{will-change:transform}
-.strip{touch-action:pan-y;-webkit-user-select:none;user-select:none;overflow:hidden;position:relative}
-.strip .dcell{will-change:transform}
+.strip{touch-action:pan-y;-webkit-user-select:none;user-select:none}
+.wkv{grid-column:2/9;overflow:hidden;margin:0 -2px;padding:0 2px}
+.wkt{position:relative;will-change:transform}
+.wkp{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.wkp.p,.wkp.n{position:absolute;top:0;width:100%}.wkp.p{right:100%}.wkp.n{left:100%}
 </style>
 </head>
 <body>
@@ -1006,6 +1009,9 @@ function recSheet(){const s=sheet({title:'肌肉恢復',left:'完成',body:'<div
   <p class="cap">依各肌群最後一次訓練推算：基本 36 小時，每多 1 個正式組加 4 小時，最多 72 小時。僅供參考。</p>`};
  d();
  s.querySelector('.shb').onclick=e=>{const x=e.target.closest('[data-x=hl]');if(!x)return;hl=hl===x.dataset.m?null:x.dataset.m;d()}}
+function wkSel(off){const now=Date.now();return off===0?dkey(now):dkey(addDays(weekStart(now),7*off))}
+function wkCells(off,sel){const now=Date.now(),tk=dkey(now),ws=addDays(weekStart(now),7*off),dayW=k=>S.w.filter(w=>dkey(w.start)===k);
+ return Array.from({length:7},(_,i)=>addDays(ws,i)).map(t=>{const k=dkey(t);const hw=dayW(k).length,of=!hw&&(S.off||[]).includes(k);return `<button class="dcell ${k===tk?'today':''} ${hw?'has':''} ${of?'off':''}" data-a="day" data-k="${k}" aria-pressed="${k===sel}" ${k>tk?'disabled':''} aria-label="${fmtDate(t)}${hw?'，有訓練':of?'，休息日':''}"><span>${WD[new Date(t).getDay()]}</span><b>${new Date(t).getDate()}</b><i></i></button>`}).join('')}
 function vTrain(){if(S.active&&!mini)return vActive();
  const now=Date.now(),tk=dkey(now),ws=addDays(weekStart(now),7*WOFF),L=S.w,selT=keyT(SEL),res=prMap(L).res;
  const days=Array.from({length:7},(_,i)=>addDays(ws,i)),dayW=k=>L.filter(w=>dkey(w.start)===k);
@@ -1014,7 +1020,7 @@ function vTrain(){if(S.active&&!mini)return vActive();
  const tot=dv.map(m=>Object.values(m).reduce((a,b)=>a+b,0)),mx=Math.max(1,...tot),usedM=[...new Set(dv.flatMap(m=>Object.keys(m)))];
  const rec=recovery(L),low=Object.entries(rec).sort((a,b)=>a[1]-b[1]).slice(0,3),selW=dayW(SEL);
  return `<div class="top"><h1>${fmtDate(selT)}</h1><button class="flame" data-a="streak" aria-label="連續 ${st} 週有訓練">${ICON.flame}<span>${st}</span></button></div>
- <div class="strip"><button class="nav" data-a="wk" data-v="-1" aria-label="上一週">‹</button>${days.map(t=>{const k=dkey(t);const hw=dayW(k).length,of=!hw&&(S.off||[]).includes(k);return `<button class="dcell ${k===tk?'today':''} ${hw?'has':''} ${of?'off':''}" data-a="day" data-k="${k}" aria-pressed="${k===SEL}" ${k>tk?'disabled':''} aria-label="${fmtDate(t)}${hw?'，有訓練':of?'，休息日':''}"><span>${WD[new Date(t).getDay()]}</span><b>${new Date(t).getDate()}</b><i></i></button>`}).join('')}<button class="nav" data-a="wk" data-v="1" aria-label="下一週" ${WOFF>=0?'disabled':''}>›</button></div>
+ <div class="strip"><button class="nav" data-a="wk" data-v="-1" aria-label="上一週">‹</button><div class="wkv"><div class="wkt"><div class="wkp">${wkCells(WOFF,SEL)}</div></div></div><button class="nav" data-a="wk" data-v="1" aria-label="下一週" ${WOFF>=0?'disabled':''}>›</button></div>
  ${selW.length?`<div class="grp" style="margin-bottom:14px">${selW.map(w=>`<button class="row" data-a="detail" data-id="${esc(w.id)}">${hRow(w,res)}</button>`).join('')}</div>`:(S.off||[]).includes(SEL)?`<div class="card restc on">${ICON.moon}<div><b>休息日</b><small>${SEL===tk?'今天':'這天'}已標記為休息</small></div><button class="btn sm g2" data-a="offToggle">取消</button></div>`:`<div class="card restc">${ICON.moon}<div><b>${SEL===tk?'今天':'這天'}沒有訓練</b><small>${SEL===tk?'開始訓練，或標記為休息日':'可補記訓練，或標記為休息日'}</small></div><button class="btn sm g2" data-a="offToggle">設為休息日</button></div>`}
  <div class="duo">
   <div class="card"><p class="ct">${WOFF?'該週':'本週'}正式組數</p><p class="cv num">${tot.reduce((a,b)=>a+b,0)} <small>組 · ${wkL.length}/${S.set.goal} 次${(()=>{const n=(S.off||[]).filter(k=>{const t=keyT(k);return t>=ws&&t<addDays(ws,7)&&!dayW(k).length}).length;return n?` · 休 ${n} 天`:''})()}</small></p>
@@ -1080,23 +1086,30 @@ function hmPage(d){const old=document.querySelector('.hmc');if(!old)return;const
  HOFF=nx;const t=document.createElement('div');t.innerHTML=heat(L);const nw=t.firstElementChild;old.replaceWith(nw);
  nw.querySelectorAll('.hm,.hml').forEach(el=>el.animate([{transform:`translateX(${d*48}px)`,opacity:0},{transform:'none',opacity:1}],{duration:380,easing:'cubic-bezier(.32,.72,0,1)'}));
  try{navigator.vibrate&&navigator.vibrate(6)}catch(e){}}
-/* 週列左右撥換週 */
+/* 週列左右撥換週：三週並排，跟手拖曳，放開磁吸到鄰週 */
+let wkBusy=false;
+function wkGo(dir,el,from=0,v=0){el=el||document.querySelector('.strip');if(!el||wkBusy)return false;
+ const t=el.querySelector('.wkt'),w=el.querySelector('.wkv').offsetWidth,nx=WOFF+dir;
+ if(nx>0){t.style.transition='transform .35s cubic-bezier(.32,.72,0,1)';t.style.transform='';return false}
+ wkBusy=true;wkSide(el);const dist=w-Math.abs(from),dur=Math.round(Math.max(180,Math.min(380,v>0?dist/v*1.6:380)));
+ t.style.transition=`transform ${dur}ms cubic-bezier(.25,1,.5,1)`;t.style.transform=`translateX(${-dir*w}px)`;
+ let done=false;const fin=()=>{if(done)return;done=true;WOFF=nx;SEL=wkSel(nx);wkBusy=false;render();try{navigator.vibrate&&navigator.vibrate(6)}catch(_){}};
+ t.addEventListener('transitionend',fin,{once:true});setTimeout(fin,dur+80);return true}
+function wkSide(el){const t=el.querySelector('.wkt');if(t.querySelector('.wkp.p'))return;
+ t.insertAdjacentHTML('afterbegin',`<div class="wkp p" aria-hidden="true">${wkCells(WOFF-1,wkSel(WOFF-1))}</div>`);
+ if(WOFF<0)t.insertAdjacentHTML('beforeend',`<div class="wkp n" aria-hidden="true">${wkCells(WOFF+1,wkSel(WOFF+1))}</div>`)}
 {let G=null;
- const set=(el,x,tr)=>{const n=el.querySelectorAll('.nav'),L=n[0].offsetLeft+n[0].offsetWidth,Rr=n[1].offsetLeft;
-  el.querySelectorAll('.dcell').forEach(c=>{const w=c.offsetWidth,a=c.offsetLeft+x,o=x?Math.max(0,Math.min(1,1-Math.max(L-a,a+w-Rr,0)/(w*.7))):1;
-   c.style.transition=tr?tr+',opacity .3s':'none';c.style.transform=x?`translateX(${x}px)`:'';c.style.opacity=x?o:''})};
- document.addEventListener('pointerdown',e=>{const el=e.target.closest('.strip');if(!el||e.button>0||e.target.closest('.nav'))return;G={el,x:e.clientX,y:e.clientY,t:performance.now(),dx:0,on:false}});
+ document.addEventListener('pointerdown',e=>{const el=e.target.closest('.strip');if(!el||e.button>0||e.target.closest('.nav')||wkBusy)return;G={el,x:e.clientX,y:e.clientY,dx:0,on:false,h:[]}});
  document.addEventListener('pointermove',e=>{if(!G)return;const dx=e.clientX-G.x,dy=e.clientY-G.y;
-  if(!G.on){if(Math.abs(dx)<8)return;if(Math.abs(dy)>Math.abs(dx)){G=null;return}G.on=true}
-  const blocked=dx<0&&WOFF>=0;G.dx=dx;set(G.el,blocked?dx*.25:dx)});
+  if(!G.on){if(Math.abs(dx)<8)return;if(Math.abs(dy)>Math.abs(dx)){G=null;return}G.on=true;wkSide(G.el);G.x+=dx>0?8:-8}
+  const d=e.clientX-G.x,blocked=d<0&&WOFF>=0;G.dx=d;G.h.push([performance.now(),d]);if(G.h.length>6)G.h.shift();
+  const t=G.el.querySelector('.wkt');t.style.transition='none';t.style.transform=`translateX(${blocked?d*.25:d}px)`});
  const up=e=>{if(!G)return;const g=G;G=null;if(!g.on)return;
   const sw=ev=>{ev.stopPropagation();ev.preventDefault()};addEventListener('click',sw,true);setTimeout(()=>removeEventListener('click',sw,true),350);
-  const dt=performance.now()-g.t,dx=g.dx,dir=dx>0?-1:1,go=e.type==='pointerup'&&(Math.abs(dx)>60||(Math.abs(dx)>30&&dt<300))&&!(dir>0&&WOFF>=0);
-  if(!go){set(g.el,0,'transform .35s cubic-bezier(.32,.72,0,1)');return}
-  const w=g.el.getBoundingClientRect().width;set(g.el,-dir*w*.6,'transform .16s ease-in');
-  setTimeout(()=>{WOFF=Math.min(0,WOFF+dir);const now=Date.now();SEL=WOFF===0?dkey(now):dkey(addDays(weekStart(now),7*WOFF));render();
-   const st=document.querySelector('.strip');if(!st)return;try{navigator.vibrate&&navigator.vibrate(6)}catch(_){}
-   st.querySelectorAll('.dcell').forEach(c=>c.animate([{transform:`translateX(${dir*w*.6}px)`,opacity:0},{transform:'none',opacity:1}],{duration:340,easing:'cubic-bezier(.32,.72,0,1)'}))},150)};
+  const h=g.h,a=h[0],z=h[h.length-1],vel=a&&z&&z[0]>a[0]?(z[1]-a[1])/(z[0]-a[0]):0,w=g.el.querySelector('.wkv').offsetWidth,dx=g.dx;
+  let dir=0;if(e.type==='pointerup'){if(Math.abs(vel)>.35)dir=vel>0?-1:1;else if(Math.abs(dx)>w*.35)dir=dx>0?-1:1}
+  if(dir&&Math.sign(-dx)!==dir)dir=0;
+  if(!dir||!wkGo(dir,g.el,dx,Math.abs(vel))){const t=g.el.querySelector('.wkt');t.style.transition='transform .4s cubic-bezier(.25,1,.5,1)';t.style.transform='';setTimeout(()=>{if(!G&&!wkBusy)t.querySelectorAll('.wkp.p,.wkp.n').forEach(x=>x.remove())},450)}};
  document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up)}
 /* 熱度圖：手指滑過顯示日期；快速左右撥換頁 */
 {let on=null,cur=null,F=null;
@@ -1403,7 +1416,7 @@ document.addEventListener('click',e=>{unlock();
  case 'day':SEL=b.dataset.k;render();break;
  case 'offToggle':{const k=SEL,old=(S.off||[]).slice(),on=old.includes(k);S.off=on?old.filter(x=>x!==k):[...old,k].sort();saveMeta();render();toast(on?'已取消休息日':'已標記為休息日',()=>{S.off=old;saveMeta();render()});break}
  case 'hmPage':hmPage(+b.dataset.v);break;
- case 'wk':{WOFF=Math.min(0,WOFF+ +b.dataset.v);const now=Date.now();SEL=WOFF===0?dkey(now):dkey(addDays(weekStart(now),7*WOFF));render();break}
+ case 'wk':{if(wkGo(+b.dataset.v>0?1:-1))break;if(wkBusy)break;WOFF=Math.min(0,WOFF+ +b.dataset.v);const now=Date.now();SEL=WOFF===0?dkey(now):dkey(addDays(weekStart(now),7*WOFF));render();break}
  case 'streak':{const n=streakW(S.w);toast(n?`已連續 ${n} 週有訓練`:'本週完成一次訓練就開始累積');break}
  case 'minimize':mini=true;render();scrollTo(0,0);break;
  case 'pause':{const now=Date.now();if(A.pz){A.pms=(A.pms||0)+(now-A.pz);A.pz=null}else A.pz=now;saveAct();render();break}
