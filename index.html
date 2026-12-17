@@ -853,11 +853,10 @@ const real=()=>S.w.length>0;
 const DW=()=>real()?S.w:DEMO.w;
 const DBW=()=>S.bw.length?S.bw:DEMO.bw;
 
-/* ---------- the owner's own records from BURN FIT, added once ---------- */
-const BF={id:'burnfit-2026-11',cx:[['c-bf-latm','側平舉機','肩','器械'],['c-bf-spm','肩推機','肩','器械'],['c-bf-cstr','胸托式 T 槓划船','背','器械'],['c-bf-ezp','EZ 槓托臂彎舉','二頭','槓鈴'],['c-bf-dcp','下斜胸推機','胸','器械'],['c-bf-smb','史密斯機臥推','胸','器械'],['c-bf-scp','站姿滑輪胸推','胸','繩索'],['c-bf-1cl','單臂滑輪側平舉','肩','繩索'],['c-bf-cc','滑輪彎舉','二頭','繩索'],['c-bf-acm','手臂彎舉機','二頭','器械'],['c-bf-ckr','船長椅屈膝抬腿','核心','自體','rep'],['c-bf-1cp','單臂胸推機','胸','器械']].map(([id,name,m,eq,k])=>({id,name,m,eq,k:k||'wr'})),
- w:[["2026-11-08", "lpd:44x12,44x12,44x12,48x11|c-bf-latm:20x8,8x20,8x17,8x14|fp:32x12,32x12,32x16,32x16|c-bf-spm:15x10,15x8,15x12,15x7|c-bf-cstr:20x12,20x12,20x12,20x12|c-bf-ezp:10x12,20x6,20x4,20x3"], ["2026-11-10", "c-bf-dcp:60x12,25x12,40x12|ote:12.5x12,12.5x8,12.5x3,12.5x12|tpd:15x12,17.5x9,17.5x9,17.5x3|c-bf-smb:15x12,15x8|c-bf-smb:15x12,15x12,18.75x5|cfly:7.6x8,5x12,5x12,10x4|c-bf-scp:5x12,7.5x12,7.5x12,10x4"], ["2026-11-11", "lpd:45x12,50x12,50x12,50x12|fp:20x8,20x8,20x8|c-bf-1cl:5x8,5x8,5x8,5x10|dbc:14x6,12x9,12x9,12x7"], ["2026-11-13", "c-bf-smb:15x12,15x12,18.5x12|c-bf-smb:19.75x4,19.75x4,18.75x9,18.75x5"], ["2026-11-14", "lpd:45x12,50x12,50x12,50x12|c-bf-1cl:5x8,5x8,5x8,5x10"], ["2026-11-17", "c-bf-dcp:60x12,60x12,60x12,60x8|fly:39x12,39x12,39x12,39x11|ote:20x12,20x7,24x7,24x7|tpd:16x12,16x12,16x12,16x9"], ["2026-11-19", "lpd:44x12,48x12,48x12,48x12|sr:40x12,52x10,52x9,52x12|c-bf-cc:28x12,28x12,32x9,32x9|fp:32x12,36x12,36x12,36x25|c-bf-1cl:4x12,4x12,4x12,4x15"], ["2026-11-23", "c-bf-dcp:50x12,60x12,60x12,60x10|fly:39x12,39x10,39x7,44x5|ote:24x12,24x12,24x12,24x8|tpd:16x8,16x7,16x6,16x10|c-bf-ckr:15,15,30"], ["2026-11-24", "lpd:44x12,48x12,48x12,48x7|sr:48x10,48x10,48x6,48x4|c-bf-latm:8x15,8x15,8x15,8x18|fp:36x12,36x12,36x12,36x13|c-bf-acm:29x12,29x9,29x8,29x6|c-bf-ckr:15,15,10"], ["2026-11-26", "ote:24x9,24x9,24x9,24x8|tpd:16x8,16x7,16x6,16x10|c-bf-1cp:50x12,60x7,60x7,60x6|c-bf-ckr:15,15,10"], ["2026-11-30", "c-bf-dcp:40x12,60x6,60x5,60x5|fly:39x12,39x11,44x10|ote:24x9,24x9,24x11|tpd:16x12,16x12,16x7,16x11|c-bf-1cp:60x12,60x12,60x6,60x7|c-bf-ckr:12,15,15"], ["2026-12-01", "lpd:48x12,48x11,48x7|sr:44x12,48x12,48x13|c-bf-latm:8x15,8x15,8x15,8x18|c-bf-cstr:20x12,25x12,25x12|c-bf-acm:29x12,29x9,29x11|c-bf-ckr:12,12"]]};
+/* ---------- optional one-time seed (empty) ---------- */
+const BF={id:'',cx:[],w:[]};
 let owner=true;
-function seedOnce(){if(!owner||(S.seeded||[]).includes(BF.id))return;
+function seedOnce(){if(!owner||!BF.w.length||(S.seeded||[]).includes(BF.id))return;
  BF.cx.forEach(c=>{if(!S.custom.some(y=>y.id===c.id))S.custom.push({...c})});
  const added=[];
  BF.w.forEach(([d,str])=>{const id='bf-'+d.replace(/-/g,'');if(S.w.some(w=>w.id===id))return;const st=keyT(d)+18*36e5;
