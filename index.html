@@ -1596,8 +1596,8 @@ const foCur=e=>{const j=FO.j;if(j!=null&&e.sets[j]&&!e.sets[j].done)return j;
 function mvEx(from,to){const A=S.active;if(!A||from===to)return;A.ex.splice(to,0,A.ex.splice(from,1)[0]);
  const m=x=>x===from?to:from<to&&x>from&&x<=to?x-1:from>to&&x>=to&&x<from?x+1:x;
  if(rest&&rest.i>=0)rest.i=m(rest.i);if(FO){FO.i=m(FO.i);if(FO.go){const [a,b]=FO.go.split('-');FO.go=m(+a)+'-'+b}}}
-/* 第一次打勾的動作排到「已開始」的動作後面；回傳新位置 */
-function promote(i){const A=S.active;let t=0;for(let x=0;x<i;x++)if(A.ex[x].sets.some(s=>s.done))t=x+1;if(t<i)mvEx(i,t);return Math.min(t,i)}
+/* 第一次打勾的動作排到最上面；回傳新位置 */
+function promote(i){if(i>0)mvEx(i,0);return 0}
 /* 待排序的動作：等做組卡完全蓋住畫面（或離開訓練頁）才在背後排好，看不到搬動 */
 function promoData(){const A=S.active,e=PROMO;PROMO=null;if(!A||!e||!e.sets.some(s=>s.done))return;const n=A.ex.indexOf(e);if(n>=0&&promote(n)!==n)saveAct()}
 function applyPromo(){promoData();render();if(FO&&!FO.closing)foRender(true)}
