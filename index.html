@@ -1600,14 +1600,14 @@ function mvEx(from,to){const A=S.active;if(!A||from===to)return;A.ex.splice(to,0
 function promote(i){if(i>0)mvEx(i,0);return 0}
 /* 待排序的動作：等做組卡完全蓋住畫面（或離開訓練頁）才在背後排好，看不到搬動 */
 function promoData(){const A=S.active,e=PROMO;PROMO=null;if(!A||!e||!e.sets.some(s=>s.done))return;const n=A.ex.indexOf(e);if(n>=0&&promote(n)!==n)saveAct()}
-function applyPromo(){promoData();render();if(FO&&!FO.closing)foRender(true)}
+function applyPromo(){promoData();render();if(FO&&!FO.closing){FO.mode='';foRender(true)}}
 function openFocus(i,j){const A=S.active;if(!A||!A.ex[i])return;
  const fresh=!FO;if(fresh){const el=document.createElement('div');el.id='focus';
   el.innerHTML=`<div class="fsc"></div><div class="fo" role="dialog" aria-modal="true" aria-label="做組卡"><div class="fhd"></div><div class="fring"></div><div class="fctl"></div><div class="flist"></div></div>`;
   document.body.append(el);document.body.style.overflow='hidden';FO={el,i,j:null,t0:Date.now(),rEnd:0,mode:'',sec:-1,dc:-1};foWire(el)}
  if(FO.i!==i)FO.t0=rest?FO.t0:Date.now();FO.i=i;FO.j=j==null?null:j;FO.dc=-1;foRender(true);
  if(fresh){requestAnimationFrame(()=>requestAnimationFrame(()=>FO&&FO.el.classList.add('on')));foLoop();const f=FO;setTimeout(()=>{if(FO===f&&!f.closing){f.up=true;applyPromo()}},560)}else if(FO.up)applyPromo()}
-function closeFocus(){if(!FO||FO.closing)return;if(FO.up&&PROMO)promoData();const f=FO;f.closing=true;cancelAnimationFrame(f.raf);
+function closeFocus(){if(!FO||FO.closing)return;if(PROMO)promoData();const f=FO;f.closing=true;cancelAnimationFrame(f.raf);
  render();f.el.classList.remove('dr');f.el.style.removeProperty('--fd');const o=f.el.querySelector('.fo');o.style.transform='';f.el.querySelector('.fsc').style.opacity='';
  requestAnimationFrame(()=>{f.el.classList.remove('on')});setTimeout(()=>{f.el.remove();if(FO===f)FO=null;if(!stack.length)document.body.style.overflow=''},520)}
 function foRender(keep){if(!FO||FO.closing)return;const A=S.active;if(!A||!A.ex[FO.i]){closeFocus();return}
