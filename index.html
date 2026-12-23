@@ -367,28 +367,36 @@ textarea.fin{min-height:160px;font:14px/1.4 ui-monospace,Menlo,monospace}
 .fnav svg{width:20px;height:20px}
 .fnav.l svg{transform:scaleX(-1)}
 .fsub{margin:3px 0 0;font-size:14px;color:var(--ink2)}
-.fring{display:grid;place-items:center;padding:10px 0 2px;touch-action:none;-webkit-user-select:none;user-select:none}
+.fring{display:grid;place-items:center;padding:20px 0 2px;touch-action:none;-webkit-user-select:none;user-select:none}
 .fring>*{grid-area:1/1}
-.fring>svg{width:min(58vw,232px);height:auto;transform:rotate(-90deg);overflow:visible}
+.fring>svg{width:min(64vw,248px);height:auto;transform:rotate(-90deg);overflow:visible}
 .fring .trk{stroke:var(--fill)}
 .fring .arc{transition:stroke .3s}
 .fring.rest .arc{stroke:var(--tint)}.fring.work .arc{stroke:var(--greenF)}.fring.done .arc{stroke:var(--greenF)}
 .fc{text-align:center;line-height:1.15;position:relative;z-index:1}
 .fring>svg{pointer-events:none}
 .fc small{display:block;font-size:15px;font-weight:600;color:var(--ink2)}
-.fc b{display:block;font-size:54px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+.fc b{display:block;font-size:64px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-1.5px;margin:2px 0}
 .fc em{display:block;font-style:normal;font-size:14px;color:var(--ink2);margin-top:2px;font-variant-numeric:tabular-nums}
 .fring.rest .fc small{color:var(--tintT)}.fring.work .fc small,.fring.done .fc small{color:var(--green)}
-.fctl{flex:none;display:flex;gap:10px;justify-content:center;padding:6px 16px 14px;flex-wrap:wrap}
+.fctl{flex:none;display:flex;gap:10px;justify-content:center;padding:10px 16px 14px;flex-wrap:wrap;align-items:center;gap:28px;min-height:104px;box-sizing:border-box}
 .fbtn{min-height:50px;min-width:72px;padding:0 18px;border-radius:25px;background:var(--fill);font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
 .fbtn.go{flex:1;max-width:340px;background:var(--greenF);color:#fff}
 .fbtn{display:inline-flex;align-items:center;justify-content:center;gap:6px}.fbtn svg{width:20px;height:20px}
-.fring.ready .fc b{margin:8px 0 4px}
-.fplay{width:112px;height:112px;border-radius:50%;background:var(--tint);color:#fff;display:grid;place-items:center;margin:0 auto;box-shadow:0 10px 30px light-dark(rgba(245,106,0,.35),rgba(255,159,10,.3));animation:fpulse 2.4s ease-in-out infinite;transition:transform .25s cubic-bezier(.34,1.56,.64,1)}
-.fplay:active{transform:scale(.9);animation:none}.fplay svg{width:46px;height:46px;margin-left:6px}
-@keyframes fpulse{0%,100%{box-shadow:0 10px 30px light-dark(rgba(245,106,0,.35),rgba(255,159,10,.3)),0 0 0 0 light-dark(rgba(245,106,0,.25),rgba(255,159,10,.22))}50%{box-shadow:0 10px 30px light-dark(rgba(245,106,0,.35),rgba(255,159,10,.3)),0 0 0 14px light-dark(rgba(245,106,0,0),rgba(255,159,10,0))}}
+.fring.ready>svg{visibility:hidden}
+.fplay{width:min(64vw,248px);aspect-ratio:1;border-radius:50%;background:var(--tintS);color:var(--tint);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;animation:fpulse 2.4s ease-out infinite;transition:scale .25s cubic-bezier(.34,1.56,.64,1)}
+.fplay:active{scale:.95;animation:none}.fplay svg{width:88px;height:88px;margin-left:10px}
+.fplay span{font-size:20px;font-weight:700;letter-spacing:0;color:var(--tintT)}
+@keyframes fpulse{0%{box-shadow:0 0 0 0 var(--tintS)}70%,100%{box-shadow:0 0 0 16px transparent}}
 @media(prefers-reduced-motion:reduce){.fplay{animation:none}}
-.fbtn.tn{flex:1;max-width:340px;background:var(--tint);color:#fff}
+.fctl .fbtn:not(.go):not([data-fo=close]){width:64px;min-width:64px;height:64px;padding:0;border-radius:50%}
+.fctl .fbtn svg{width:26px;height:26px}
+.fctl .fbtn.tn{width:80px;min-width:80px;height:80px;background:var(--tint);color:#fff}
+.fctl .fbtn.tn svg{width:32px;height:32px}
+.fctl .fbtn.tn.play svg{margin-left:4px}
+.fctl .fbtn.tn svg{color:#fff;opacity:1}
+.fctl .fbtn.ok{width:80px;min-width:80px;height:80px;background:var(--greenF);color:#fff}
+.fctl .fbtn.ok svg{width:34px;height:34px}
 .flist{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 12px calc(20px + env(safe-area-inset-bottom,0px))}
 .fcard{background:var(--card);border-radius:14px;overflow:hidden;padding:8px 0 6px}
 .fcard .ctl{margin-bottom:4px}
@@ -1641,10 +1649,10 @@ function foTick(){if(!FO||FO.closing)return;const A=S.active;if(!A||!A.ex[FO.i])
  if(mode!==FO.mode){FO.mode=mode;FO.sec=-1;const lab=cur>=0?foLab(e,cur):'',i=FO.i,nx=FO.i<A.ex.length-1;
   ring.className='fring '+mode;
   ring.innerHTML=`<svg viewBox="0 0 220 220" aria-hidden="true"><circle class="trk" cx="110" cy="110" r="${FR}" fill="none" stroke-width="14"/><circle class="arc" cx="110" cy="110" r="${FR}" fill="none" stroke-width="14" stroke-linecap="round" stroke-dasharray="${FC}" stroke-dashoffset="${FC}"/></svg>
-   <div class="fc" role="timer"><small>${mode==='rest'?'組間休息':mode==='done'?'這個動作完成了':mode==='ready'?setName(lab):`${setName(lab)} · 做組中`}</small><b data-fr>${mode==='done'?'✓':mode==='ready'?`<button class="fplay" data-fo="start" aria-label="開始${setName(lab)}">${ICON.play}</button>`:'0:00'}</b><em data-fe>${mode==='rest'?(cur>=0?`下一組：${setName(lab)}`:nx?`下一個：${esc(ex(A.ex[i+1].id).name)}`:'全部完成'):mode==='work'?'本組時間':mode==='ready'?'':`${e.sets.filter(s=>s.done).length} 組完成`}</em></div>`;
-  ctl.innerHTML=mode==='rest'?`<button class="fbtn" data-a="restAdd" data-v="-15">−15</button><button class="fbtn" data-a="restAdd" data-v="15">+15</button><button class="fbtn tn" data-fo="start" aria-label="略過休息，開始下一組">${ICON.play}開始</button>`
+   <div class="fc" role="timer">${mode==='ready'?`<button class="fplay" data-fo="start" aria-label="開始${setName(lab)}">${ICON.play}<span>${setName(lab)}</span></button>`:`<small>${mode==='rest'?'組間休息':mode==='done'?'這個動作完成了':`${setName(lab)} · 做組中`}</small><b data-fr>${mode==='done'?'✓':'0:00'}</b>`}<em data-fe>${mode==='rest'?(cur>=0?`下一組：${setName(lab)}`:nx?`下一個：${esc(ex(A.ex[i+1].id).name)}`:'全部完成'):mode==='work'?'':mode==='ready'?'':`${e.sets.filter(s=>s.done).length} 組完成`}</em></div>`;
+  ctl.innerHTML=mode==='rest'?`<button class="fbtn" data-a="restAdd" data-v="-15">−15</button>${cur>=0?`<button class="fbtn tn play" data-fo="start" aria-label="略過休息，開始下一組">${ICON.play}</button>`:nx?`<button class="fbtn tn" data-fo="next" aria-label="下一個動作">${ICON.chev}</button>`:`<button class="fbtn tn" data-fo="close" aria-label="收起">${ICON.check}</button>`}<button class="fbtn" data-a="restAdd" data-v="15">+15</button>`
    :mode==='ready'?`<button class="fbtn" data-a="check" data-i="${i}" data-j="${cur}" aria-label="直接完成${setName(lab)}">${ICON.check}</button>`
-   :mode==='work'?`<button class="fbtn go" data-a="check" data-i="${i}" data-j="${cur}">完成${setName(lab)}</button>`
+   :mode==='work'?`<button class="fbtn ok" data-a="check" data-i="${i}" data-j="${cur}" aria-label="完成${setName(lab)}">${ICON.check}</button>`
    :nx?`<button class="fbtn go" data-fo="next">下一個動作 ›</button>`:`<button class="fbtn" data-fo="close">收起</button>`}
  const arc=ring.querySelector('.arc'),T=ring.querySelector('[data-fr]');let p=1,sec;
  if(mode==='rest'){p=Math.max(0,Math.min(1,left/rest.total));sec=Math.ceil(left)}
