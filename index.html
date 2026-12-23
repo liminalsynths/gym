@@ -383,17 +383,16 @@ textarea.fin{min-height:160px;font:14px/1.4 ui-monospace,Menlo,monospace}
 .fbtn{min-height:50px;min-width:72px;padding:0 18px;border-radius:25px;background:var(--fill);font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
 .fbtn.go{flex:1;max-width:340px;background:var(--greenF);color:#fff}
 .fbtn{display:inline-flex;align-items:center;justify-content:center;gap:6px}.fbtn svg{width:20px;height:20px}
-.fring.ready>svg{visibility:hidden}
-.fplay{width:min(64vw,248px);aspect-ratio:1;border-radius:50%;background:var(--tintS);color:var(--tint);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;animation:fpulse 2.4s ease-out infinite;transition:scale .25s cubic-bezier(.34,1.56,.64,1)}
-.fplay:active{scale:.95;animation:none}.fplay svg{width:88px;height:88px;margin-left:10px}
-.fplay span{font-size:20px;font-weight:700;letter-spacing:0;color:var(--tintT)}
-@keyframes fpulse{0%{box-shadow:0 0 0 0 var(--tintS)}70%,100%{box-shadow:0 0 0 16px transparent}}
-@media(prefers-reduced-motion:reduce){.fplay{animation:none}}
+.fring.ready .arc{stroke:var(--tint)}
+.fplay{width:min(52vw,200px);aspect-ratio:1;border-radius:50%;color:var(--tint);display:flex;flex-direction:column;align-items:center;justify-content:center;transition:scale .25s cubic-bezier(.34,1.56,.64,1),background .2s}
+.fplay:active{scale:.94;background:var(--tintS)}
+.fplay strong{font-size:76px;font-weight:800;line-height:1;letter-spacing:-2px}
+.fplay span{font-size:15px;font-weight:600;color:var(--ink2);margin-top:6px}
 .fctl .fbtn:not(.go):not([data-fo=close]){width:64px;min-width:64px;height:64px;padding:0;border-radius:50%}
 .fctl .fbtn svg{width:26px;height:26px}
 .fctl .fbtn.tn{width:80px;min-width:80px;height:80px;background:var(--tint);color:#fff}
 .fctl .fbtn.tn svg{width:32px;height:32px}
-.fctl .fbtn.tn.play svg{margin-left:4px}
+.fctl .fbtn.tn.play{font-size:28px;font-weight:800;letter-spacing:-.5px}
 .fctl .fbtn.tn svg{color:#fff;opacity:1}
 .fctl .fbtn.ok{width:80px;min-width:80px;height:80px;background:var(--greenF);color:#fff}
 .fctl .fbtn.ok svg{width:34px;height:34px}
@@ -1649,8 +1648,8 @@ function foTick(){if(!FO||FO.closing)return;const A=S.active;if(!A||!A.ex[FO.i])
  if(mode!==FO.mode){FO.mode=mode;FO.sec=-1;const lab=cur>=0?foLab(e,cur):'',i=FO.i,nx=FO.i<A.ex.length-1;
   ring.className='fring '+mode;
   ring.innerHTML=`<svg viewBox="0 0 220 220" aria-hidden="true"><circle class="trk" cx="110" cy="110" r="${FR}" fill="none" stroke-width="14"/><circle class="arc" cx="110" cy="110" r="${FR}" fill="none" stroke-width="14" stroke-linecap="round" stroke-dasharray="${FC}" stroke-dashoffset="${FC}"/></svg>
-   <div class="fc" role="timer">${mode==='ready'?`<button class="fplay" data-fo="start" aria-label="開始${setName(lab)}">${ICON.play}<span>${setName(lab)}</span></button>`:`<small>${mode==='rest'?'組間休息':mode==='done'?'這個動作完成了':`${setName(lab)} · 做組中`}</small><b data-fr>${mode==='done'?'✓':'0:00'}</b>`}<em data-fe>${mode==='rest'?(cur>=0?`下一組：${setName(lab)}`:nx?`下一個：${esc(ex(A.ex[i+1].id).name)}`:'全部完成'):mode==='work'?'':mode==='ready'?'':`${e.sets.filter(s=>s.done).length} 組完成`}</em></div>`;
-  ctl.innerHTML=mode==='rest'?`<button class="fbtn" data-a="restAdd" data-v="-15">−15</button>${cur>=0?`<button class="fbtn tn play" data-fo="start" aria-label="略過休息，開始下一組">${ICON.play}</button>`:nx?`<button class="fbtn tn" data-fo="next" aria-label="下一個動作">${ICON.chev}</button>`:`<button class="fbtn tn" data-fo="close" aria-label="收起">${ICON.check}</button>`}<button class="fbtn" data-a="restAdd" data-v="15">+15</button>`
+   <div class="fc" role="timer">${mode==='ready'?`<button class="fplay" data-fo="start" aria-label="開始${setName(lab)}"><strong>GO</strong><span>${setName(lab)}</span></button>`:`<small>${mode==='rest'?'組間休息':mode==='done'?'這個動作完成了':`${setName(lab)} · 做組中`}</small><b data-fr>${mode==='done'?'✓':'0:00'}</b>`}<em data-fe>${mode==='rest'?(cur>=0?`下一組：${setName(lab)}`:nx?`下一個：${esc(ex(A.ex[i+1].id).name)}`:'全部完成'):mode==='work'?'':mode==='ready'?'':`${e.sets.filter(s=>s.done).length} 組完成`}</em></div>`;
+  ctl.innerHTML=mode==='rest'?`<button class="fbtn" data-a="restAdd" data-v="-15">−15</button>${cur>=0?`<button class="fbtn tn play" data-fo="start" aria-label="略過休息，開始下一組">GO</button>`:nx?`<button class="fbtn tn" data-fo="next" aria-label="下一個動作">${ICON.chev}</button>`:`<button class="fbtn tn" data-fo="close" aria-label="收起">${ICON.check}</button>`}<button class="fbtn" data-a="restAdd" data-v="15">+15</button>`
    :mode==='ready'?`<button class="fbtn" data-a="check" data-i="${i}" data-j="${cur}" aria-label="直接完成${setName(lab)}">${ICON.check}</button>`
    :mode==='work'?`<button class="fbtn ok" data-a="check" data-i="${i}" data-j="${cur}" aria-label="完成${setName(lab)}">${ICON.check}</button>`
    :nx?`<button class="fbtn go" data-fo="next">下一個動作 ›</button>`:`<button class="fbtn" data-fo="close">收起</button>`}
