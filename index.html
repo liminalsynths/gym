@@ -431,6 +431,7 @@ body.dragging{-webkit-user-select:none;user-select:none}
 .ctl{display:grid;grid-template-columns:auto minmax(0,1fr) 44px;gap:8px;align-items:center;padding:0 12px 8px}
 .ctl .step b{min-width:3em}
 .sug{min-height:36px;border-radius:9px;background:var(--tintS);color:var(--tintT);font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 10px}
+@media (max-width:360px){.ctl{gap:6px;padding-inline:8px}.ctl .step b{min-width:2.6em}.sug{font-size:13px;padding:0 4px}}
 .ck.all.on span{background:var(--greenF);color:#fff}
 .wchips{display:flex;gap:10px;overflow-x:auto;padding:2px 0 14px;scrollbar-width:none;scroll-snap-type:x mandatory}
 .wchips button{flex:none;scroll-snap-align:start;display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:150px;padding:10px 14px;border-radius:14px;background:var(--fill);text-align:left}
@@ -819,6 +820,8 @@ function sTxt(s,k){const a=+s.a||0,b=+s.b||0;
  if(k==='rep')return a?`+${wD(a)} × ${b}`:`${b} 次`;
  if(k==='dur')return (a?`+${wD(a)} · `:'')+clock(b);
  return `${nf(a,2)} km · ${b} 分`}
+/* 帶單位版本：單位緊跟重量 */
+const sTxtU=(s,k)=>k==='wr'?`${wD(+s.a||0)} ${U()} × ${+s.b||0}`:sTxt(s,k);
 const MET={wr:[['1rm','估計 1RM'],['w','最大重量'],['v','單次訓練量']],rep:[['r','單組最多次數'],['v','總次數']],dur:[['s','最長時間']],car:[['km','距離'],['v','時間']]};
 function metOf(k,ss){
  if(k==='wr')return {'1rm':Math.max(...ss.map(s=>e1(+s.a,+s.b))),w:Math.max(...ss.map(s=>+s.a||0)),v:ss.reduce((t,s)=>t+(+s.a||0)*(+s.b||0),0)};
@@ -1075,7 +1078,7 @@ function suggest(e){const X=ex(e.id);if(X.k!=='wr')return null;const p=lastSets(
 function sRows(e,i,prI,idp,cur=-1){const X=ex(e.id),k=X.k,[ca,cb]=COLS[k]();let n=0;
  return `<div class="srow hd"><span>組</span><span>上次</span><span>${esc(ca)}</span><span>${esc(cb)}</span><span>✓</span></div>
  ${e.sets.map((s,j)=>{const p=prevOf(e.id,j),lab=s.t==='w'?'W':s.t==='d'?'D':String(++n);
-  return `<div class="swr" data-sw="${i}-${j}"><button class="sdel" data-a="delSet" data-i="${i}" data-j="${j}" tabindex="-1" aria-label="刪除此組">${ICON.trash}</button><div class="srow ${s.done?'done':''}${cur===j?' cur':''}" id="${idp}${i}-${j}"><button class="sn t${s.t}" data-a="setMenu" data-i="${i}" data-j="${j}" aria-label="第 ${lab} 組選項">${lab}</button>
+  return `<div class="swr" data-sw="${i}-${j}"><button class="sdel" data-a="delSet" data-i="${i}" data-j="${j}" tabindex="-1" aria-label="刪除此組">${ICON.trash}</button><div class="srow ${s.done?'done':''}${cur===j?' cur':''}" id="${idp}${i}-${j}"><button class="sn t${s.t}" data-a="setMenu" data-i="${i}" data-j="${j}" aria-label="${setName(lab)}選項">${lab}</button>
   <button class="prev" data-a="usePrev" data-i="${i}" data-j="${j}" ${p?'':'disabled'} aria-label="套用上次數值">${prI===j?'<span class="pr">新紀錄</span>':p?esc(sTxt(p,k)):'—'}</button>
   <input class="in" inputmode="decimal" enterkeyhint="next" data-i="${i}" data-j="${j}" data-f="a" value="${dispA(s.a,k)}" placeholder="${p?dispA(p.a,k):''}" aria-label="${esc(ca)}">
   <input class="in" inputmode="${k==='car'?'decimal':'numeric'}" enterkeyhint="done" data-i="${i}" data-j="${j}" data-f="b" value="${s.b===''||s.b==null?'':esc(s.b)}" placeholder="${p?esc(p.b):''}" aria-label="${esc(cb)}">
@@ -1197,9 +1200,9 @@ function vProgress(){const L=DW(),now=Date.now(),ws=weekStart(now);
  const weeks=Array.from({length:12},(_,i)=>{const a=addDays(ws,-7*(11-i)),b=addDays(a,7),ww=L.filter(w=>w.start>=a&&w.start<b);return {a,v:ww.reduce((t,w)=>t+wVol(w),0),n:ww.length}});
  const mx=Math.max(1,...weeks.map(w=>w.v)),r4=weeks.slice(7,11).reduce((t,w)=>t+w.v,0),p4=weeks.slice(3,7).reduce((t,w)=>t+w.v,0);
  const ch=p4?Math.round((r4/p4-1)*100):null;
- let streak=0;for(let i=weeks.length-1;i>=0;i--){if(weeks[i].n)streak++;else if(i===weeks.length-1)continue;else break}
+ const streak=streakW(L);
  const m30=addDays(dayStart(now),-29),mus={};L.filter(w=>w.start>=m30).forEach(w=>w.ex.forEach(e=>{const m=ex(e.id).m;mus[m]=(mus[m]||0)+e.sets.filter(s=>s.done&&s.t!=='w').length}));
- const mm=Object.entries(mus).sort((a,b)=>b[1]-a[1]),mmx=Math.max(1,...mm.map(x=>x[1]));
+ const mm=Object.entries(mus).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]),mmx=Math.max(1,...mm.map(x=>x[1]));
  const used=[...new Set(L.flatMap(w=>w.ex.map(e=>e.id)))];
  if(!P.eid||!used.includes(P.eid)){const cnt={};L.forEach(w=>w.ex.forEach(e=>{if(ex(e.id).k==='wr')cnt[e.id]=(cnt[e.id]||0)+1}));P.eid=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0]?.[0]||used[0]||null;P.m=0}
  const bw=DBW().slice().sort((a,b)=>a.d<b.d?-1:1),bl=bw[bw.length-1],b30=bw.find(x=>keyT(x.d)>=addDays(dayStart(now),-30));
@@ -1275,6 +1278,13 @@ function vMore(){const st={cloud:'已同步到你的 Claude 帳號',local:'僅�
   <button class="row" data-a="wipe"><span class="k red">清除所有資料</span></button></div>
  <p class="cap">${store==='cloud'?'資料存在你的 Claude 帳號底下，只有你本人看得到，換裝置登入同一帳號即可同步。':'目前無法使用帳號儲存，資料只留在這個瀏覽器，請定期匯出備份。'}</p>`}
 
+/* ---------- 跨日 ---------- */
+let TODAY=dkey(Date.now());
+function newDay(){const t=dkey(Date.now());if(t===TODAY)return;
+ if(SEL===TODAY){SEL=t;WOFF=0}else WOFF=Math.min(0,Math.round((weekStart(keyT(SEL))-weekStart(Date.now()))/6048e5));
+ TODAY=t;if(!S.active||mini||tab!=='train')render()}
+addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')newDay()});
+
 /* ---------- render ---------- */
 let PROMO=null;
 function render(){ros.forEach(r=>r.disconnect());ros=[];if(PROMO&&(tab!=='train'||mini))promoData();
@@ -1298,11 +1308,11 @@ function floatBar(){const f=$('#float');
  if(S.active&&(tab!=='train'||mini)){f.innerHTML=`<button class="pill" data-a="goTrain"><div class="k"><small>${S.active.edit?'編輯中':S.active.pz?'已暫停':'訓練進行中'}</small><b>${esc(S.active.name)} · <span data-clock>${clock(elapsed(S.active)/1000)}</span></b></div>${ICON.chev}</button>`;return}
  if(tab==='train'&&!S.active){const past=SEL<dkey(Date.now());f.innerHTML=`<div class="cta"><button class="btn g2" data-a="startEmpty"><span class="bl">${past?'補記空白訓練':'空白訓練'}</span></button>${S.w.length?`<button class="btn" data-a="loadPrev"><span class="bl">${past?'補記：載入紀錄':'載入上次紀錄'}</span></button>`:`<button class="btn" data-a="tplPick"><span class="bl">從課表開始</span></button>`}</div>`;return}
  f.innerHTML=''}
-setInterval(()=>{if(S.active)document.querySelectorAll('[data-clock]').forEach(e=>{e.textContent=clock(elapsed(S.active)/1000)});
+setInterval(()=>{newDay();if(S.active)document.querySelectorAll('[data-clock]').forEach(e=>{e.textContent=clock(elapsed(S.active)/1000)});
  if(rest){const left=(rest.end-Date.now())/1000;if(left<=0&&!rest.rang){rest.rang=true;beep();floatBar();const R=rest;setTimeout(()=>{if(rest===R){rest=null;floatBar()}},6000)}else if(left>0){const t=document.querySelector('[data-rest]');if(t){t.textContent=clock(left);const c=2*Math.PI*13,arc=document.querySelector('#float .rr circle:last-child');if(arc)arc.setAttribute('stroke-dasharray',`${c*Math.max(0,left/rest.total)} ${c}`)}else floatBar()}}},1000);
 
 /* ---------- actions ---------- */
-function startW(name,ex2,src){if(S.active){toast('已有進行中的訓練');mini=false;go('train');render();return}
+function startW(name,ex2,src){newDay();if(S.active){toast('已有進行中的訓練');mini=false;go('train');render();return}
  const past=SEL<dkey(Date.now());
  S.active={id:uid(),name,start:Date.now(),ex:ex2,note:'',src:src||null,date:past?SEL:null};mini=false;saveAct();tab='train';try{history.replaceState(null,'','#train')}catch(e){}render();scrollTo(0,0);if(past)toast('補記模式：會記在 '+fmtDate(keyT(SEL)))}
 function startEmpty(){const h=new Date().getHours();startW((h<5||h>=20?'夜間':h<10?'晨間':h<15?'午間':'傍晚')+'訓練',[])}
@@ -1359,7 +1369,7 @@ function detail(id){const w=DW().find(x=>x.id===id);if(!w)return;const prs=prMap
  <div class="stats" style="margin:0 0 14px"><div><small>時間</small><b>${fmtDur(dur(w))}</b></div><div><small>訓練量</small><b>${volTxt(wVol(w))}</b></div><div><small>正式組</small><b>${wSets(w)}</b></div></div>
  ${w.note?`<p class="cap" style="margin:-4px 4px 14px">${esc(w.note)}</p>`:''}
  <div class="det">${w.ex.map(e=>{const k=ex(e.id).k;let n=0,bi=-1,bv=-1;e.sets.forEach((s,j)=>{if(s.t!=='w'){const v=setMet(k,s);if(v>bv){bv=v;bi=j}}});const pr=prs.find(p=>p.id===e.id);
-  return `<div class="card" style="margin-bottom:10px"><h3>${esc(ex(e.id).name)} ${pr?`<span class="pr">PR</span>`:''}</h3>${e.note?`<p class="cap" style="margin:0 0 6px">${esc(e.note)}</p>`:''}${e.sets.map((s,j)=>`<div class="sl ${j===bi&&e.sets.length>1?'best':''}"><i>${s.t==='w'?'熱身':s.t==='d'?'遞減':++n}</i><span>${esc(sTxt(s,k))}${k==='wr'?` ${U()}`:''}</span><i>${k==='wr'&&s.t!=='w'?'1RM≈'+wD(e1(+s.a,+s.b)):''}</i></div>`).join('')}</div>`}).join('')}</div>
+  return `<div class="card" style="margin-bottom:10px"><h3>${esc(ex(e.id).name)} ${pr?`<span class="pr">PR</span>`:''}</h3>${e.note?`<p class="cap" style="margin:0 0 6px">${esc(e.note)}</p>`:''}${e.sets.map((s,j)=>`<div class="sl ${j===bi&&e.sets.length>1?'best':''}"><i>${s.t==='w'?'熱身':s.t==='d'?'遞減':++n}</i><span>${esc(sTxtU(s,k))}</span><i>${k==='wr'&&s.t!=='w'?'1RM≈'+wD(e1(+s.a,+s.b)):''}</i></div>`).join('')}</div>`}).join('')}</div>
  <button class="btn" data-x="rep">再做一次</button>
  ${w.demo?'':'<button class="btn gray" data-x="share">分享圖卡</button><button class="btn gray" data-x="edit">編輯紀錄</button><button class="btn gray" data-x="tpl">存為課表</button><button class="btn plain" data-x="del">刪除紀錄</button>'}`;
  const s=sheet({title:w.name,left:'關閉',body});
@@ -1377,7 +1387,7 @@ function exHist(id,tab='guide'){const X=ex(id),k=X.k,L=DW(),rows=[];L.forEach(w=
   <p class="cap" style="text-align:center">內容為一般性指引。有傷病或疼痛請先諮詢醫師或專業教練。</p></div>`;
  const s=sheet({title:X.name,left:'關閉',body:`<div class="seg" style="margin:0 0 14px" role="tablist"><button data-gt="guide" aria-pressed="${tab==='guide'}">指南</button><button data-gt="hist" aria-pressed="${tab!=='guide'}">紀錄 ${rows.length?`(${rows.length})`:''}</button></div><div data-gp="guide" ${tab==='guide'?'':'hidden'}>${gHTML}</div><div data-gp="hist" ${tab==='guide'?'hidden':''}><p class="cap" style="margin:0 0 10px;text-align:center">${esc(X.m)} · ${esc(X.eq)} · ${rows.length} 次紀錄${real()?'':'（範例）'}</p>
  <div class="stats" style="margin:0 0 14px">${PRK[k].map(x=>`<div><small>${prName[x]}</small><b>${B[x]!=null?metTxt(x,B[x]):'—'}</b></div>`).join('')}</div>
- <div class="det">${rows.slice(0,20).map(({w,e})=>`<div class="card" style="margin-bottom:10px"><h3 style="color:var(--ink)">${fmtDate(w.start)}</h3>${e.sets.map(s=>`<div class="sl"><i>${s.t==='w'?'熱身':''}</i><span>${esc(sTxt(s,k))}${k==='wr'?` ${U()}`:''}</span><i>${k==='wr'&&s.t!=='w'?'1RM≈'+wD(e1(+s.a,+s.b)):''}</i></div>`).join('')}</div>`).join('')||'<div class="empty">還沒有這個動作的紀錄</div>'}</div></div>`});
+ <div class="det">${rows.slice(0,20).map(({w,e})=>`<div class="card" style="margin-bottom:10px"><h3 style="color:var(--ink)">${fmtDate(w.start)}</h3>${e.sets.map(s=>`<div class="sl"><i>${s.t==='w'?'熱身':''}</i><span>${esc(sTxtU(s,k))}</span><i>${k==='wr'&&s.t!=='w'?'1RM≈'+wD(e1(+s.a,+s.b)):''}</i></div>`).join('')}</div>`).join('')||'<div class="empty">還沒有這個動作的紀錄</div>'}</div></div>`});
  s.querySelector('.seg').onclick=e=>{const b=e.target.closest('[data-gt]');if(!b)return;s.querySelectorAll('[data-gt]').forEach(x=>x.setAttribute('aria-pressed',x===b));s.querySelectorAll('[data-gp]').forEach(p=>p.hidden=p.dataset.gp!==b.dataset.gt);s.querySelector('.shb').scrollTop=0}}
 function picker({title='新增動作',multi=true,onDone,browse=false}){let q='',mu='全部';const sel=[];
  const recent=[...new Set(S.w.slice(0,8).flatMap(w=>w.ex.map(e=>e.id)))].slice(0,8);
@@ -1408,7 +1418,7 @@ function customEx(name,cb){let m=MUS[0],eq=EQ[0],k='wr';
  s.querySelector('#cm').onclick=e=>{const b=e.target.closest('[data-v]');if(b){m=b.dataset.v;d()}};s.querySelector('#ce').onclick=e=>{const b=e.target.closest('[data-v]');if(b){eq=b.dataset.v;d()}};s.querySelector('#ck').onclick=e=>{const b=e.target.closest('[data-v]');if(b){k=b.dataset.v;d()}}}
 function tplEdit(i){const t=i==null?{id:uid(),name:'',items:[]}:clone(S.tpl[i]);
  const s=sheet({title:i==null?'新課表':'編輯課表',right:'儲存',onOk:()=>{const n=s.querySelector('#tn').value.trim();if(!n){s.querySelector('#tn').focus();return false}if(!t.items.length){toast('請至少加入一個動作');return false}
-  t.name=n.slice(0,40);if(i==null)S.tpl.push(t);else S.tpl[i]=t;saveMeta();render();toast('範本已儲存')},
+  t.name=n.slice(0,40);if(i==null)S.tpl.push(t);else S.tpl[i]=t;saveMeta();render();toast('課表已儲存')},
   body:`<div class="grp"><input class="fin" id="tn" placeholder="課表名稱，例如：推日" value="${esc(t.name)}" maxlength="40"></div><p class="mh">動作與組數</p><div class="grp" id="ti"></div><button class="btn soft" data-x="add">${ICON.plus}新增動作</button>`});
  const d=()=>{s.querySelector('#ti').innerHTML=t.items.length?t.items.map((x,j)=>`<div class="row"><span class="k">${esc(ex(x.id).name)}</span><input class="rin" data-j="${j}" value="${esc(x.r||'')}" placeholder="次數" aria-label="目標次數，例如 8-12" maxlength="7"><div class="step"><button data-x="dn" data-j="${j}" aria-label="減少組數">−</button><b>${x.n} 組</b><button data-x="up" data-j="${j}" aria-label="增加組數">＋</button></div><button class="more" style="position:static;color:var(--red)" data-x="rm" data-j="${j}" aria-label="移除">✕</button></div>`).join(''):'<div class="row"><span class="k" style="color:var(--ink2)">尚未加入動作</span></div>'};d();
  s.querySelector('#ti').oninput=e=>{const x=e.target;if(x.classList.contains('rin'))t.items[+x.dataset.j].r=x.value.trim()};
@@ -1425,9 +1435,9 @@ function plates(){const kg=U()==='kg',bars=kg?[20,15,10]:[45,35,15],PL=kg?[25,20
   s.querySelector('#pv').innerHTML=tg<bar?`<p class="cv">目標重量小於槓鈴重量</p>`:`<p class="ct">每邊</p><p class="cv">${out.length?out.join(' + ')+' '+U():'空槓即可'}</p><svg class="plate" viewBox="0 0 360 180" width="100%" role="img" aria-label="單邊槓片配置"><rect x="0" y="84" width="80" height="12" rx="3" fill="#9a9aa0"/><rect x="78" y="74" width="14" height="32" rx="3" fill="#7c7c82"/><rect x="90" y="83" width="270" height="14" rx="3" fill="#b0b0b6"/>${sv}</svg>${side>1e-6?`<p class="cap" style="margin:6px 0 0">差 ${nf(side*2,2)} ${U()} 無法用現有槓片湊出</p>`:''}`};d();
  s.querySelector('#pt').oninput=e=>{tg=parseFloat(String(e.target.value).replace(',','.'))||0;d()};
  s.querySelector('#pb').onclick=e=>{const b=e.target.closest('[data-v]');if(b){bar=+b.dataset.v;d()}}}
-function bwSheet(){const s=sheet({title:'體重',right:'記錄',onOk:()=>{const v=parseFloat(String(s.querySelector('#bv').value).replace(',','.')),d=s.querySelector('#bd').value;
+function bwSheet(){const s=sheet({title:'體重',right:'記錄',onOk:()=>{const v=parseFloat(String(s.querySelector('#bv').value).replace(',','.')),d=s.querySelector('#bd').value||dkey(Date.now());
   if(!(v>20&&v<700)){s.querySelector('#bv').focus();return false}const kgv=Math.round(fromU(v)*100)/100;
-  S.bw=S.bw.filter(x=>x.d!==d);S.bw.push({d:d||dkey(Date.now()),v:kgv});S.bw.sort((a,b)=>a.d<b.d?-1:1);saveMeta();render();toast('已記錄體重')},
+  S.bw=S.bw.filter(x=>x.d!==d);S.bw.push({d,v:kgv});S.bw.sort((a,b)=>a.d<b.d?-1:1);saveMeta();render();toast('已記錄體重')},
   body:`<div class="grp"><label class="row"><span class="k">體重</span><input id="bv" class="in" style="width:110px" inputmode="decimal" placeholder="${S.bw.length?wD(S.bw[S.bw.length-1].v):''}"><span class="v">${U()}</span></label><label class="row"><span class="k">日期</span><input id="bd" type="date" value="${dkey(Date.now())}" max="${dkey(Date.now())}" style="border:0;background:var(--fill);border-radius:8px;padding:6px 8px;font-size:16px"></label></div>
   <p class="mh">最近紀錄</p><div class="grp" id="bl"></div>`});
  const d=()=>{s.querySelector('#bl').innerHTML=S.bw.length?S.bw.slice().reverse().slice(0,30).map(x=>`<div class="row"><span class="k num">${md(keyT(x.d))}</span><span class="num">${wD(x.v)} ${U()}</span><button class="more" style="position:static;color:var(--red)" data-d="${esc(x.d)}" aria-label="刪除">✕</button></div>`).join(''):'<div class="row"><span class="k" style="color:var(--ink2)">還沒有紀錄</span></div>'};d();
@@ -1484,17 +1494,17 @@ function txtSheet(){const today=dkey(Date.now()),first=S.w.length?dkey(Math.min(
 function showText(t){const s=sheet({title:'複製下列內容',left:'關閉',body:`<div class="grp"><textarea class="fin" readonly>${esc(t)}</textarea></div>`});const a=s.querySelector('textarea');setTimeout(()=>{a.focus();a.select()},350)}
 function importData(){const s=sheet({title:'匯入備份',right:'匯入',onOk:()=>{let x;try{x=JSON.parse(s.querySelector('#it').value)}catch(e){toast('格式錯誤：不是有效的 JSON');return false}
   if(!x||!Array.isArray(x.w)){toast('找不到訓練紀錄（w 欄位）');return false}
-  const ok=x.w.filter(w=>w&&typeof w.id==='string'&&/^[\w.~:@+-]+$/.test(w.id)&&typeof w.start==='number'&&Array.isArray(w.ex)).map(w=>({id:w.id,name:String(w.name||'訓練').slice(0,40),start:w.start,end:typeof w.end==='number'?w.end:w.start,ex:w.ex.filter(e=>e&&typeof e.id==='string'&&Array.isArray(e.sets)).map(e=>({id:e.id,note:String(e.note||'').slice(0,120),sets:e.sets.map(z=>({a:z.a===''?'':+z.a||0,b:z.b===''?'':+z.b||0,t:['n','w','d'].includes(z.t)?z.t:'n',done:true}))}))}));
+  const ok=x.w.filter(w=>w&&typeof w.id==='string'&&/^[\w.~:@+-]+$/.test(w.id)&&typeof w.start==='number'&&Array.isArray(w.ex)).map(w=>({id:w.id,name:String(w.name||'訓練').slice(0,40),start:w.start,end:typeof w.end==='number'?w.end:w.start,pms:+w.pms>0?+w.pms:0,note:String(w.note||'').slice(0,200),ex:w.ex.filter(e=>e&&typeof e.id==='string'&&Array.isArray(e.sets)).map(e=>({id:e.id,note:String(e.note||'').slice(0,120),r:String(e.r||'').slice(0,7),sets:e.sets.map(z=>({a:z.a===''?'':+z.a||0,b:z.b===''?'':+z.b||0,t:['n','w','d'].includes(z.t)?z.t:'n',done:true}))}))}));
   if(Array.isArray(x.custom))x.custom.forEach(c=>{if(c&&typeof c.id==='string'&&/^c-[\w-]+$/.test(c.id)&&!S.custom.some(y=>y.id===c.id))S.custom.push({id:c.id,name:String(c.name||'').slice(0,40)||'自訂動作',m:MUS.includes(c.m)?c.m:'其他',eq:String(c.eq||'').slice(0,10),k:['wr','rep','dur','car'].includes(c.k)?c.k:'wr'})});
-  if(Array.isArray(x.tpl))x.tpl.forEach(t=>{if(t&&Array.isArray(t.items)&&!S.tpl.some(y=>y.id===t.id))S.tpl.push({id:String(t.id||uid()),name:String(t.name||'範本').slice(0,40),items:t.items.filter(i=>i&&typeof i.id==='string').map(i=>({id:i.id,n:Math.min(10,Math.max(1,+i.n||3))}))})});
+  if(Array.isArray(x.tpl))x.tpl.forEach(t=>{if(!t||!Array.isArray(t.items))return;const v={id:String(t.id||uid()),name:String(t.name||'課表').slice(0,40),items:t.items.filter(i=>i&&typeof i.id==='string').map(i=>({id:i.id,n:Math.min(10,Math.max(1,+i.n||3)),r:String(i.r||'').slice(0,7)}))},at=S.tpl.findIndex(y=>y.id===v.id);if(at<0)S.tpl.push(v);else S.tpl[at]=v});
   if(Array.isArray(x.bw))x.bw.forEach(b=>{if(b&&/^\d{4}-\d\d-\d\d$/.test(b.d)&&+b.v>0&&!S.bw.some(y=>y.d===b.d))S.bw.push({d:b.d,v:+b.v})});S.bw.sort((a,b)=>a.d<b.d?-1:1);
   if(Array.isArray(x.off))S.off=[...new Set([...(S.off||[]),...x.off.filter(k=>typeof k==='string'&&/^\d{4}-\d\d-\d\d$/.test(k))])].sort();
   if(x.pro&&typeof x.pro==='object'){S.pro=S.pro||{};for(const k in x.pro)if(/^\d{4}-\d\d-\d\d$/.test(k)&&Array.isArray(x.pro[k])&&!(S.pro[k]&&S.pro[k].length))S.pro[k]=x.pro[k].filter(i=>i&&+i.g>0).map(i=>({g:+i.g,n:String(i.n||'').slice(0,30)}))}
   if(x.set&&typeof x.set==='object'){const z=x.set;if(['kg','lb'].includes(z.unit))S.set.unit=z.unit;if(+z.rest>0)S.set.rest=+z.rest;if(+z.goal>0)S.set.goal=+z.goal;if(typeof z.sound==='boolean')S.set.sound=z.sound;if(PG[z.pg])S.set.pg=z.pg;if(+z.bf>0&&+z.bf<70)S.set.bf=+z.bf;if(+z.meals>=2&&+z.meals<=6)S.set.meals=+z.meals}
   const m=new Map(S.w.map(w=>[w.id,w]));ok.forEach(w=>m.set(w.id,w));S.w=[...m.values()].sort((a,b)=>b.start-a.start);ok.forEach(saveW);saveMeta();render();toast(`已匯入 ${ok.length} 次訓練`)},
-  body:`<p class="cap" style="margin:0 0 10px">選擇先前匯出的 JSON 檔，或貼上內容。相同的訓練會被覆蓋，不會重複。</p><div class="grp"><label class="row"><span class="k" style="color:var(--tintT)">選擇檔案…</span><input type="file" id="if" accept=".json,application/json" style="width:0;height:0;opacity:0;position:absolute"></label><textarea class="fin" id="it" placeholder="或貼上 JSON"></textarea></div>`});
+  body:`<p class="cap" style="margin:0 0 10px">選擇先前匯出的 JSON 檔，或貼上內容。相同的訓練與課表會被覆蓋，不會重複。</p><div class="grp"><label class="row"><span class="k" style="color:var(--tintT)">選擇檔案…</span><input type="file" id="if" accept=".json,application/json" style="width:0;height:0;opacity:0;position:absolute"></label><textarea class="fin" id="it" placeholder="或貼上 JSON"></textarea></div>`});
  s.querySelector('#if').onchange=e=>{const f=e.target.files[0];if(f)f.text().then(t=>{s.querySelector('#it').value=t})}}
-function wipe(){acts('所有訓練、範本與體重紀錄都會刪除，無法復原。建議先匯出備份。',[{t:'清除所有資料',red:true,fn:()=>{S.w.forEach(w=>delW(w.id));S.w=[];S.bw=[];S.custom=[];S.off=[];S.pro={};S.tpl=clone(DEF_T);S.active=null;rest=null;saveMeta();saveAct();render();toast('已清除')}}])}
+function wipe(){acts('所有訓練、課表與體重紀錄都會刪除，無法復原。建議先匯出備份。',[{t:'清除所有資料',red:true,fn:()=>{S.w.forEach(w=>delW(w.id));S.w=[];S.bw=[];S.custom=[];S.off=[];S.pro={};S.tpl=clone(DEF_T);S.active=null;rest=null;saveMeta();saveAct();render();toast('已清除')}}])}
 
 /* ---------- event wiring ---------- */
 document.addEventListener('click',e=>{unlock();
@@ -1542,8 +1552,8 @@ document.addEventListener('click',e=>{unlock();
  case 'delSet':{const e2=A.ex[i],old=clone(e2.sets),w=b.closest('.swr');const go=()=>{e2.sets.splice(j,1);saveAct();render();toast('已刪除一組',()=>{e2.sets=old;saveAct();render()})};
   if(w&&!matchMedia('(prefers-reduced-motion: reduce)').matches){w.style.height=w.offsetHeight+'px';w.style.setProperty('--sx',-w.offsetWidth+'px');void w.offsetHeight;w.classList.add('gone');w.style.height='0px';setTimeout(go,300)}else go();break}
  case 'usePrev':{const s=A.ex[i].sets[j],p=prevOf(A.ex[i].id,j);if(p){s.a=p.a;s.b=p.b;saveAct();render()}break}
- case 'setMenu':{const e2=A.ex[i],s=e2.sets[j];acts(`第 ${j+1} 組`,[{t:s.t==='w'?'改為正式組':'標記為熱身組',fn:()=>{s.t=s.t==='w'?'n':'w';saveAct();render()}},{t:s.t==='d'?'改為正式組':'標記為遞減組',fn:()=>{s.t=s.t==='d'?'n':'d';saveAct();render()}},{t:'複製此組',fn:()=>{e2.sets.splice(j+1,0,{...s,done:false});saveAct();render()}},{t:'刪除此組',red:true,fn:()=>{const old=clone(e2.sets);e2.sets.splice(j,1);saveAct();render();toast('已刪除一組',()=>{e2.sets=old;saveAct();render()})}}]);break}
- case 'exMenu':{const e2=A.ex[i],X=ex(e2.id);acts(X.name,[{t:'查看歷史紀錄',fn:()=>exHist(e2.id,'hist')},{t:e2.note||e2.nOpen?'編輯備註':'新增備註',fn:()=>{e2.nOpen=true;saveAct();render();setTimeout(()=>{const n=document.querySelector(`[data-note="${i}"]`);n&&n.focus()},30)}},{t:'更換動作',fn:()=>picker({title:'更換動作',multi:false,onDone:([id])=>{e2.id=id;e2.sets.forEach(s=>{if(!s.done){s.a='';s.b=''}});saveAct();render()}})},...(i>0?[{t:'上移',fn:()=>{mvEx(i,i-1);saveAct();render()}}]:[]),...(i<A.ex.length-1?[{t:'下移',fn:()=>{mvEx(i,i+1);saveAct();render()}}]:[]),{t:'移除動作',red:true,fn:()=>{const old=A.ex[i];A.ex.splice(i,1);saveAct();render();toast(`已移除 ${X.name}`,()=>{S.active.ex.splice(i,0,old);saveAct();render()})}}]);break}
+ case 'setMenu':{const e2=A.ex[i],s=e2.sets[j];acts(setName(foLab(e2,j)),[{t:s.t==='w'?'改為正式組':'標記為熱身組',fn:()=>{s.t=s.t==='w'?'n':'w';saveAct();render()}},{t:s.t==='d'?'改為正式組':'標記為遞減組',fn:()=>{s.t=s.t==='d'?'n':'d';saveAct();render()}},{t:'複製此組',fn:()=>{e2.sets.splice(j+1,0,{...s,done:false});saveAct();render()}},{t:'刪除此組',red:true,fn:()=>{const old=clone(e2.sets);e2.sets.splice(j,1);saveAct();render();toast('已刪除一組',()=>{e2.sets=old;saveAct();render()})}}]);break}
+ case 'exMenu':{const e2=A.ex[i],X=ex(e2.id);acts(X.name,[{t:'查看歷史紀錄',fn:()=>exHist(e2.id,'hist')},{t:e2.note||e2.nOpen?'編輯備註':'新增備註',fn:()=>{e2.nOpen=true;saveAct();render();setTimeout(()=>{const n=document.querySelector(`[data-note="${i}"]`);n&&n.focus()},30)}},{t:'更換動作',fn:()=>picker({title:'更換動作',multi:false,onDone:([id])=>{e2.id=id;e2.r=isW(ex(id).k)?e2.r:'';e2.sets.forEach(s=>{if(!s.done){s.a='';s.b=''}});saveAct();render()}})},...(i>0?[{t:'上移',fn:()=>{mvEx(i,i-1);saveAct();render()}}]:[]),...(i<A.ex.length-1?[{t:'下移',fn:()=>{mvEx(i,i+1);saveAct();render()}}]:[]),{t:'移除動作',red:true,fn:()=>{const old=A.ex[i];A.ex.splice(i,1);if(rest&&rest.i>=0)rest.i=rest.i===i?-1:rest.i>i?rest.i-1:rest.i;saveAct();render();toast(`已移除 ${X.name}`,()=>{S.active.ex.splice(i,0,old);saveAct();render()})}}]);break}
  case 'exHist':exHist(b.dataset.id);break;
  case 'restAdd':if(rest){rest.end+=+b.dataset.v*1000;rest.total=Math.max(rest.total,(rest.end-Date.now())/1000);if(rest.end<=Date.now())rest=null;floatBar()}break;
  case 'restSkip':rest=null;floatBar();break;
@@ -1556,7 +1566,7 @@ document.addEventListener('click',e=>{unlock();
  case 'lib':picker({title:'動作庫',multi:false,browse:true});break;
  case 'tpls':{const s=sheet({title:'課表',left:'完成',body:'<div class="grp" id="tl"></div><button class="btn soft" data-x="new">新課表</button>',onClose:render});
   const d=()=>{s.querySelector('#tl').innerHTML=S.tpl.map((t,k)=>`<div class="row"><span class="k">${esc(t.name)}<small style="display:block;font-size:13px;color:var(--ink2)">${t.items.length} 個動作</small></span><button class="lnk" data-x="ed" data-k="${k}">編輯</button><button class="more" style="position:static;color:var(--red)" data-x="rm" data-k="${k}" aria-label="刪除">✕</button></div>`).join('')||'<div class="row"><span class="k" style="color:var(--ink2)">沒有課表</span></div>'};d();
-  s.querySelector('.shb').onclick=e=>{const x=e.target.closest('[data-x]');if(!x)return;const k=+x.dataset.k;if(x.dataset.x==='new')tplEdit(null);else if(x.dataset.x==='ed')tplEdit(k);else{const old=S.tpl.slice();S.tpl.splice(k,1);saveMeta();d();toast('已刪除範本',()=>{S.tpl=old;saveMeta();d();render()})}};
+  s.querySelector('.shb').onclick=e=>{const x=e.target.closest('[data-x]');if(!x)return;const k=+x.dataset.k;if(x.dataset.x==='new')tplEdit(null);else if(x.dataset.x==='ed')tplEdit(k);else{const old=S.tpl.slice();S.tpl.splice(k,1);saveMeta();d();toast('已刪除課表',()=>{S.tpl=old;saveMeta();d();render()})}};
   const obs=new MutationObserver(()=>{if(!document.body.contains(s)){obs.disconnect();return}d()});obs.observe(document.body,{childList:true});break}
  case 'plates':plates();break;
  case 'unit':S.set.unit=b.dataset.v;saveMeta();render();break;
@@ -1592,6 +1602,7 @@ const foPrI=e=>{const k=ex(e.id).k,B=prMap(S.w.filter(w=>w.id!==S.active.edit)).
 const foCur=e=>{const j=FO.j;if(j!=null&&e.sets[j]&&!e.sets[j].done)return j;
  for(let q=(j==null?0:j+1);q<e.sets.length;q++)if(!e.sets[q].done)return q;
  const f=e.sets.findIndex(s=>!s.done);return f};
+const setName=l=>l==='W'?'熱身組':l==='D'?'遞減組':`第 ${l} 組`;
 /* 搬動動作順序，並同步休息計時、做組卡所指的索引 */
 function mvEx(from,to){const A=S.active;if(!A||from===to)return;A.ex.splice(to,0,A.ex.splice(from,1)[0]);
  const m=x=>x===from?to:from<to&&x>from&&x<=to?x-1:from>to&&x>=to&&x<from?x+1:x;
@@ -1630,10 +1641,10 @@ function foTick(){if(!FO||FO.closing)return;const A=S.active;if(!A||!A.ex[FO.i])
  if(mode!==FO.mode){FO.mode=mode;FO.sec=-1;const lab=cur>=0?foLab(e,cur):'',i=FO.i,nx=FO.i<A.ex.length-1;
   ring.className='fring '+mode;
   ring.innerHTML=`<svg viewBox="0 0 220 220" aria-hidden="true"><circle class="trk" cx="110" cy="110" r="${FR}" fill="none" stroke-width="14"/><circle class="arc" cx="110" cy="110" r="${FR}" fill="none" stroke-width="14" stroke-linecap="round" stroke-dasharray="${FC}" stroke-dashoffset="${FC}"/></svg>
-   <div class="fc" role="timer"><small>${mode==='rest'?'組間休息':mode==='done'?'這個動作完成了':mode==='ready'?`第 ${esc(lab)} 組`:`第 ${esc(lab)} 組 · 做組中`}</small><b data-fr>${mode==='done'?'✓':mode==='ready'?`<button class="fplay" data-fo="start" aria-label="開始第 ${esc(lab)} 組">${ICON.play}</button>`:'0:00'}</b><em data-fe>${mode==='rest'?(cur>=0?`下一組：第 ${esc(lab)} 組`:nx?`下一個：${esc(ex(A.ex[i+1].id).name)}`:'全部完成'):mode==='work'?'這組已經做了':mode==='ready'?'':`${e.sets.filter(s=>s.done).length} 組完成`}</em></div>`;
+   <div class="fc" role="timer"><small>${mode==='rest'?'組間休息':mode==='done'?'這個動作完成了':mode==='ready'?setName(lab):`${setName(lab)} · 做組中`}</small><b data-fr>${mode==='done'?'✓':mode==='ready'?`<button class="fplay" data-fo="start" aria-label="開始${setName(lab)}">${ICON.play}</button>`:'0:00'}</b><em data-fe>${mode==='rest'?(cur>=0?`下一組：${setName(lab)}`:nx?`下一個：${esc(ex(A.ex[i+1].id).name)}`:'全部完成'):mode==='work'?'本組時間':mode==='ready'?'':`${e.sets.filter(s=>s.done).length} 組完成`}</em></div>`;
   ctl.innerHTML=mode==='rest'?`<button class="fbtn" data-a="restAdd" data-v="-15">−15</button><button class="fbtn" data-a="restAdd" data-v="15">+15</button><button class="fbtn tn" data-fo="start" aria-label="略過休息，開始下一組">${ICON.play}開始</button>`
-   :mode==='ready'?`<button class="fbtn" data-a="check" data-i="${i}" data-j="${cur}" aria-label="直接完成第 ${esc(lab)} 組">${ICON.check}</button>`
-   :mode==='work'?`<button class="fbtn go" data-a="check" data-i="${i}" data-j="${cur}">完成第 ${esc(lab)} 組</button>`
+   :mode==='ready'?`<button class="fbtn" data-a="check" data-i="${i}" data-j="${cur}" aria-label="直接完成${setName(lab)}">${ICON.check}</button>`
+   :mode==='work'?`<button class="fbtn go" data-a="check" data-i="${i}" data-j="${cur}">完成${setName(lab)}</button>`
    :nx?`<button class="fbtn go" data-fo="next">下一個動作 ›</button>`:`<button class="fbtn" data-fo="close">收起</button>`}
  const arc=ring.querySelector('.arc'),T=ring.querySelector('[data-fr]');let p=1,sec;
  if(mode==='rest'){p=Math.max(0,Math.min(1,left/rest.total));sec=Math.ceil(left)}
