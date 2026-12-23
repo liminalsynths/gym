@@ -43,6 +43,7 @@ main{max-width:760px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 1
 .tabbar{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);transform:translateX(-50%);z-index:20;display:flex;width:min(calc(100% - 28px),400px);height:64px;padding:6px;border-radius:32px;isolation:isolate;
 background:light-dark(rgba(250,250,252,.58),rgba(44,44,48,.52));-webkit-backdrop-filter:blur(18px) saturate(190%) brightness(1.04);backdrop-filter:blur(18px) saturate(190%) brightness(1.04);
 box-shadow:inset 0 1px 0 light-dark(rgba(255,255,255,.9),rgba(255,255,255,.22)),inset 0 -1px 0 light-dark(rgba(255,255,255,.35),rgba(255,255,255,.06)),0 0 0 .5px light-dark(rgba(0,0,0,.08),rgba(0,0,0,.5)),0 12px 32px light-dark(rgba(0,0,0,.14),rgba(0,0,0,.5)),0 2px 6px rgba(0,0,0,.08)}
+.zoomx{position:fixed;z-index:19;background:var(--bg);box-shadow:0 -6px 40px rgba(0,0,0,.35);pointer-events:none}
 .tabbar::before{content:"";position:absolute;inset:0;border-radius:inherit;z-index:-1;pointer-events:none;background:linear-gradient(180deg,light-dark(rgba(255,255,255,.55),rgba(255,255,255,.1)) 0%,rgba(255,255,255,0) 46%),radial-gradient(120% 90% at 50% 120%,light-dark(rgba(255,255,255,.35),rgba(255,255,255,.05)),transparent 60%)}
 .tabbar::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;background:linear-gradient(120deg,light-dark(rgba(255,255,255,.95),rgba(255,255,255,.45)) 0%,rgba(255,255,255,0) 32%,rgba(255,255,255,0) 68%,light-dark(rgba(255,255,255,.7),rgba(255,255,255,.28)) 100%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.tabbar{background:light-dark(rgba(248,248,250,.97),rgba(40,40,44,.97))}}
@@ -1305,7 +1306,25 @@ function render(){ros.forEach(r=>r.disconnect());ros=[];if(PROMO&&(tab!=='train'
    lineChart($('#exfig'),pts,v=>mk==='v'?(k==='wr'?fN(toU(v)):fN(v)):mk==='s'?clock(v):mk==='km'?nf(v,1):mk==='r'?fN(v):nf(toU(v),1))}
   lineChart($('#bwfig'),DBW().slice().sort((a,b)=>a.d<b.d?-1:1).map(x=>({t:keyT(x.d),v:x.v})),v=>nf(toU(v),1))}
  scrollTo(0,y);floatBar();if(FO&&!FO.closing)foRender(true)}
-function go(t){if(t===tab){scrollTo({top:0,behavior:'smooth'});return}tab=t;try{history.replaceState(null,'','#'+t)}catch(e){}render();scrollTo(0,0);if(!RM.matches)$('#main').animate([{opacity:0},{opacity:1}],{duration:220,easing:'ease-out'})}
+/* 「訓練進行中」膠囊展開成訓練頁；縮小時收回膠囊 */
+let zBusy=false;
+const zPill=()=>document.querySelector('#float .pill[data-a=goTrain],#float .pill[data-a=restOpen]');
+const zBox=r=>({left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});
+const zFull=()=>({left:'0px',top:'0px',width:innerWidth+'px',height:innerHeight+'px'});
+function zLayer(box,radius){const o=document.createElement('div');o.className='zoomx';o.setAttribute('aria-hidden','true');Object.assign(o.style,box,{borderRadius:radius});document.body.append(o);return o}
+function openTrain(){const pill=zPill(),r=pill&&pill.getBoundingClientRect();
+ const show=()=>{mini=false;tab='train';try{history.replaceState(null,'','#train')}catch(e){}render();scrollTo(0,0)};
+ if(zBusy)return;if(RM.matches||!r){show();return}
+ zBusy=true;const o=zLayer(zBox(r),'30px');
+ const a=o.animate([{...zBox(r),borderRadius:'30px',opacity:.6},{...zFull(),borderRadius:'0px',opacity:1}],{duration:340,easing:EZ,fill:'forwards'});
+ a.onfinish=()=>{show();zBusy=false;
+  [...$('#main').children].slice(0,7).forEach((el,i)=>el.animate([{opacity:0,transform:'translateY(48px) scale(.96)'},{opacity:1,transform:'none'}],{duration:560,delay:i*55,easing:'cubic-bezier(.25,1,.35,1)',fill:'backwards'}));
+  o.animate([{opacity:1},{opacity:0}],{duration:260,easing:'ease-out',fill:'forwards'}).onfinish=()=>o.remove()}}
+function closeTrain(){mini=true;render();scrollTo(0,0);const pill=zPill(),r=pill&&pill.getBoundingClientRect();if(RM.matches||!r)return;
+ const o=zLayer(zFull(),'0px');pill.style.opacity='0';
+ o.animate([{...zFull(),borderRadius:'0px',opacity:1},{...zBox(r),borderRadius:'30px',opacity:.4}],{duration:420,easing:EZ,fill:'forwards'}).onfinish=()=>{o.remove();pill.style.opacity='';pill.animate([{opacity:0,transform:'scale(.96)'},{opacity:1,transform:'none'}],{duration:220,easing:EZ})};
+ $('#main').animate([{opacity:0,transform:'scale(.96)'},{opacity:1,transform:'none'}],{duration:420,easing:EZ})}
+function go(t){if(t===tab){scrollTo({top:0,behavior:'smooth'});return}if(t==='train'&&S.active&&!mini&&zPill()){openTrain();return}tab=t;try{history.replaceState(null,'','#'+t)}catch(e){}render();scrollTo(0,0);if(!RM.matches)$('#main').animate([{opacity:0},{opacity:1}],{duration:220,easing:'ease-out'})}
 {const tb=document.querySelector('.tabbar');tb.addEventListener('pointerdown',()=>tb.classList.add('press'));['pointerup','pointercancel','pointerleave'].forEach(ev=>tb.addEventListener(ev,()=>tb.classList.remove('press')))}
 addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(['train','history','progress','more'].includes(h)&&h!==tab){tab=h;render()}});
 function floatBar(){const f=$('#float');
@@ -1528,7 +1547,7 @@ document.addEventListener('click',e=>{unlock();
  case 'hmPage':hmPage(+b.dataset.v);break;
  case 'wk':{if(wkGo(+b.dataset.v>0?1:-1))break;if(wkBusy)break;WOFF=Math.min(0,WOFF+ +b.dataset.v);const now=Date.now();SEL=WOFF===0?dkey(now):dkey(addDays(weekStart(now),7*WOFF));render();break}
  case 'streak':{const n=streakW(S.w);toast(n?`已連續 ${n} 週有訓練`:'本週完成一次訓練就開始累積');break}
- case 'minimize':mini=true;render();scrollTo(0,0);break;
+ case 'minimize':closeTrain();break;
  case 'pause':{const now=Date.now();if(A.pz){A.pms=(A.pms||0)+(now-A.pz);A.pz=null}else A.pz=now;saveAct();render();break}
  case 'focus':openFocus(i);break;
  case 'swap':{const e2=A.ex[i];picker({title:'更換動作',multi:false,onDone:([id])=>{e2.id=id;e2.r=isW(ex(id).k)?e2.r:'';e2.sets.forEach(s=>{if(!s.done){s.a='';s.b=''}});saveAct();render()}});break}
@@ -1543,7 +1562,7 @@ document.addEventListener('click',e=>{unlock();
  case 'repeat':{const w=S.w.find(x=>x.id===b.dataset.id);if(w)repeat(w);break}
  case 'restOpen':{const A2=S.active;if(!A2)break;let ri=rest&&rest.i;if(!(ri>=0&&A2.ex[ri])){ri=A2.ex.findIndex(e=>e.sets.some(x=>!x.done));if(ri<0)ri=0}
   mini=false;if(tab!=='train'){tab='train';try{history.replaceState(null,'','#train')}catch(_){}}render();if(A2.ex[ri])openFocus(ri);break}
- case 'goTrain':mini=false;if(tab==='train'){render();scrollTo(0,0)}else go('train');break;
+ case 'goTrain':openTrain();break;
  case 'finish':finish();break;
  case 'discard':acts(A.edit?'放棄這次的修改？':'放棄後這次訓練不會被記錄',[{t:A.edit?'放棄修改':'放棄訓練',red:true,fn:discard}]);break;
  case 'addEx':picker({onDone:ids=>{ids.forEach(id=>{const p=lastSets(id,A.edit);S.active.ex.push({id,note:'',sets:blankSets(id,p?Math.min(p.length,6):3,p?p.slice(0,6).map(s=>s.t):null)})});saveAct();render();setTimeout(()=>{const c=document.querySelectorAll('.exc');c[c.length-1]&&c[c.length-1].scrollIntoView({behavior:'smooth',block:'center'})},60)}});break;
