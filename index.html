@@ -1363,9 +1363,9 @@ function newDay(){const t=dkey(Date.now());if(t===TODAY)return;
 addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')newDay()});
 
 /* ---------- render ---------- */
-let PROMO=null,TOP=false;
+let PROMO=null,GOTO=null;
 function render(){ros.forEach(r=>r.disconnect());ros=[];if(PROMO&&(tab!=='train'||mini))promoData();
- const m=$('#main'),y=TOP&&tab==='train'&&!mini?0:scrollY;TOP=false;
+ const m=$('#main'),y=scrollY;
  m.innerHTML=tab==='train'?vTrain():tab==='history'?vHistory():tab==='progress'?vProgress():vMore();
  document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===tab?'page':'false'));
  {const tb=document.querySelector('.tabbar');if(tb)tb.style.setProperty('--i',['train','history','progress','more'].indexOf(tab))}
@@ -1374,7 +1374,7 @@ function render(){ros.forEach(r=>r.disconnect());ros=[];if(PROMO&&(tab!=='train'
    L.slice().reverse().forEach(w=>w.ex.filter(e=>e.id===P.eid).forEach(e=>{const ss=e.sets.filter(s=>s.done&&s.t!=='w');if(ss.length)pts.push({t:w.start,v:metOf(k,ss)[mk]})}));
    lineChart($('#exfig'),pts,v=>mk==='v'?(k==='wr'?fN(toU(v)):fN(v)):mk==='s'?clock(v):mk==='km'?nf(v,1):mk==='r'?fN(v):nf(toU(v),1))}
   lineChart($('#bwfig'),DBW().slice().sort((a,b)=>a.d<b.d?-1:1).map(x=>({t:keyT(x.d),v:x.v})),v=>nf(toU(v),1))}
- scrollTo(0,y);floatBar();if(typeof navSync==='function')navSync();if(FO&&!FO.closing)foRender(true)}
+ scrollTo(0,y);if(GOTO)gotoEx();floatBar();if(typeof navSync==='function')navSync();if(FO&&!FO.closing)foRender(true)}
 /* 「訓練進行中」膠囊 ⇄ 訓練頁：像 iOS 的 sheet，真實內容跟著滑，後面那層退後變暗 */
 let zBusy=false;
 const zPill=()=>document.querySelector('#float .pill[data-a=goTrain],#float .pill[data-a=restOpen]');
@@ -1754,11 +1754,14 @@ const setName=l=>l==='W'?'熱身組':l==='D'?'遞減組':`第 ${l} 組`;
 function mvEx(from,to){const A=S.active;if(!A||from===to)return;A.ex.splice(to,0,A.ex.splice(from,1)[0]);
  const m=x=>x===from?to:from<to&&x>from&&x<=to?x-1:from>to&&x>=to&&x<from?x+1:x;
  if(rest&&rest.i>=0)rest.i=m(rest.i);if(FO){FO.i=m(FO.i);if(FO.go){const [a,b]=FO.go.split('-');FO.go=m(+a)+'-'+b}}}
-/* 正在做的動作排到最上面 */
-function promote(i){if(i>0)mvEx(i,0);return 0}
+/* 先做的在上面：剛開始的動作排到「已開始」的動作後面、未開始的前面；回傳新位置 */
+function promote(i){const A=S.active;let t=0;for(let x=0;x<i;x++)if(A.ex[x].sets.some(s=>s.done))t=x+1;if(t<i)mvEx(i,t);return Math.min(t,i)}
+/* 捲到剛勾選的動作（停在頂列下方） */
+function gotoEx(){const u=GOTO;GOTO=null;if(tab!=='train'||mini||!S.active)return;const c=$('#main').querySelectorAll('.exc')[S.active.ex.findIndex(e=>e.u===u)],h=$('#main .abar');
+ if(c)scrollTo(0,c.getBoundingClientRect().top+scrollY-(h?h.offsetHeight:0)-8)}
 /* 待排序的動作：等做組卡完全蓋住畫面（或離開訓練頁）才在背後排好，看不到搬動 */
 /* 用動作的固定代號找，不用物件本身：雲端同步會把 S.active 換成新的複本 */
-function promoData(){const A=S.active,u=PROMO;PROMO=null;if(!A||!u)return;const n=A.ex.findIndex(e=>e.u===u);if(n<0||!A.ex[n].sets.some(s=>s.done))return;TOP=true;if(n>0){promote(n);saveAct()}}
+function promoData(){const A=S.active,u=PROMO;PROMO=null;if(!A||!u)return;const n=A.ex.findIndex(e=>e.u===u);if(n<0||!A.ex[n].sets.some(s=>s.done))return;GOTO=u;if(promote(n)!==n)saveAct()}
 function applyPromo(){promoData();render();if(FO&&!FO.closing){FO.mode='';foRender(true)}}
 function openFocus(i,j){const A=S.active;if(!A||!A.ex[i])return;
  const fresh=!FO;if(fresh){const el=document.createElement('div');el.id='focus';
