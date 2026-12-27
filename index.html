@@ -390,6 +390,10 @@ textarea.fin{min-height:160px;font:14px/1.4 ui-monospace,Menlo,monospace}
 .finfo em{display:block;font-style:normal;font-size:13px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fctl:has(.finfo){flex-wrap:nowrap;gap:10px}
 .fplay>svg{width:72px;height:72px}
+/* GO 永遠在圓心，組數文字掛在下方不佔位 */
+.fplay{position:relative}
+.fplay span{position:absolute;left:0;right:0;top:calc(50% + 40px);margin:0;text-align:center}
+.fc em:empty{display:none}
 .fplay{width:min(52vw,200px);aspect-ratio:1;border-radius:50%;color:var(--tint);display:flex;flex-direction:column;align-items:center;justify-content:center;transition:scale .25s cubic-bezier(.34,1.56,.64,1),background .2s}
 .fplay:active{scale:.94;background:var(--tintS)}
 .fplay strong{font-size:76px;font-weight:800;line-height:1;letter-spacing:-2px}
