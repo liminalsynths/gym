@@ -1485,7 +1485,14 @@ function summary(w,edited){const prs=prMap(S.w).res.get(w.id)||[];
  <button class="btn" data-x="share">產生分享圖卡</button><button class="btn soft" data-x="tpl">存為課表</button>`}).querySelector('.shb').onclick=e=>{const x=e.target.closest('[data-x]');if(!x)return;if(x.dataset.x==='share')share(w);else{saveTpl(w);x.disabled=true;x.textContent='已存為課表'}}}
 function saveTpl(w){S.tpl.push({id:uid(),name:w.name,items:w.ex.map(e=>({id:e.id,n:Math.max(1,e.sets.filter(s=>s.t!=='w').length),r:isW(ex(e.id).k)?repR(e.sets):''}))});saveMeta();toast('已存為課表');if(tab==='train'&&!S.active)render()}
 function discard(){const A=S.active;dismiss(()=>{S.active=null;saveAct();rest=null;render();scrollTo(0,0)});toast(A.edit?'已放棄修改':'已放棄訓練',()=>{S.active=A;saveAct();render()})}
-function repeat(w){startW(w.name,w.ex.map(e=>({id:e.id,note:e.note||'',r:e.r||'',sets:blankSets(e.id,e.sets.length,e.sets.map(s=>s.t))})),w.demo?null:w.id)}
+function repeat(w){const L=w.ex.map(e=>({id:e.id,note:e.note||'',r:e.r||'',sets:blankSets(e.id,e.sets.length,e.sets.map(s=>s.t))}));
+ if(S.active&&!S.active.edit)addAfter(L);else startW(w.name,L,w.demo?null:w.id)}
+/* 訓練進行中：接在最後一個已開始的動作後面（都還沒開始就接在最後），並捲到新加的第一個 */
+function addAfter(L){const A=S.active;if(!L.length)return;let t=0;A.ex.forEach((e,x)=>{if(e.sets.some(s=>s.done))t=x+1});if(!t)t=A.ex.length;
+ L.forEach(e=>e.u=uid());const us=L.map(e=>e.u);A.ex.splice(t,0,...L);saveAct();
+ const show=()=>{mini=false;tab='train';try{history.replaceState(null,'','#train')}catch(e){}GOTO=us[0];render()};
+ if(tab==='train'&&!mini)show();else present(show);
+ toast(`已加入 ${L.length} 個動作`,()=>{const B=S.active;if(!B)return;B.ex=B.ex.filter(e=>!us.includes(e.u)||e.sets.some(s=>s.done));if(rest&&rest.i>=B.ex.length)rest.i=-1;saveAct();render()})}
 function loadPrev(){const L=S.w.slice(0,15);if(!L.length)return;let cur=0;
  const s=sheet({title:'載入上次紀錄',left:'關閉',body:'<div class="wchips" id="wc" role="group" aria-label="選擇一次紀錄"></div><div id="wd"></div>',foot:`<button class="btn g2" data-x="empty">空白訓練</button><button class="btn" data-x="load">載入</button>`});
  const topM=w=>{const m={};w.ex.forEach(e=>{const g=ex(e.id).m,n=e.sets.filter(x=>x.t!=='w').length;if(n)m[g]=(m[g]||0)+n});return Object.entries(m).sort((a,b)=>b[1]-a[1])};
