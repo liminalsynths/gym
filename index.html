@@ -579,6 +579,7 @@ body::after{content:'';position:fixed;left:0;right:0;bottom:0;height:calc(96px +
 body:has(#float>*)::after{height:calc(170px + env(safe-area-inset-bottom,0px))}
 @media(min-width:900px){body::after{display:none}}
 .acts:focus{outline:none}
+.ag{max-height:min(66vh,560px);overflow-y:auto;overscroll-behavior:contain}
 .ftab tr:first-child td{border-top:0;padding-top:0}
 .tplr{padding-block:0;padding-right:8px;gap:0}
 .tplr .trow{flex:1;min-width:0;display:flex;align-items:center;gap:12px;min-height:58px;padding-right:8px;text-align:left}
@@ -1025,7 +1026,7 @@ function sheet({title,body,left='取消',right=null,onOk=null,onClose=null,foot=
   el.addEventListener('pointerup',()=>{if(y0==null)return;y0=null;sh.style.transition='';sh.style.transform='';if(dy>110)closeSheet(w)})};
  drag(hd);drag(w.querySelector('.grab'));
  return w}
-function closeSheet(w=stack[stack.length-1]){if(!w||!stack.includes(w))return;stack.splice(stack.indexOf(w),1);w.classList.remove('on');setTimeout(()=>w.remove(),420);if(!stack.length)document.body.style.overflow='';if(w.onCloseCb)w.onCloseCb()}
+function closeSheet(w=stack[stack.length-1]){if(!w||!stack.includes(w))return;stack.splice(stack.indexOf(w),1);w.classList.remove('on');setTimeout(()=>w.remove(),420);if(!stack.length&&!FO)document.body.style.overflow='';if(w.onCloseCb)w.onCloseCb()}
 function acts(title,items){const w=document.createElement('div');w.className='sw';
  w.innerHTML=`<div class="scrim"></div><div class="acts" role="dialog" aria-modal="true"><div class="ag">${title?`<p>${esc(title)}</p>`:''}${items.map((x,i)=>`<button data-i="${i}" class="${x.red?'red':''}">${esc(x.t)}</button>`).join('')}</div><button class="ac" data-i="-1">取消</button></div>`;
  document.body.append(w);stack.push(w);requestAnimationFrame(()=>requestAnimationFrame(()=>w.classList.add('on')));
@@ -1703,7 +1704,7 @@ document.addEventListener('click',e=>{unlock();
  case 'goTrain':openTrain();break;
  case 'finish':finish();break;
  case 'discard':acts(A.edit?'放棄這次的修改？':'放棄後這次訓練不會被記錄',[{t:A.edit?'放棄修改':'放棄訓練',red:true,fn:discard}]);break;
- case 'addEx':picker({onDone:ids=>{ids.forEach(id=>{const p=lastSets(id,A.edit);S.active.ex.push({id,note:'',sets:blankSets(id,p?Math.min(p.length,6):3,p?p.slice(0,6).map(s=>s.t):null)})});saveAct();render();setTimeout(()=>{const c=document.querySelectorAll('.exc');c[c.length-1]&&c[c.length-1].scrollIntoView({behavior:'smooth',block:'center'})},60)}});break;
+ case 'addEx':picker({onDone:ids=>{addExs(ids);render();setTimeout(()=>{const c=document.querySelectorAll('.exc');c[c.length-1]&&c[c.length-1].scrollIntoView({behavior:'smooth',block:'center'})},60)}});break;
  case 'addSet':{const e2=A.ex[i],l=e2.sets[e2.sets.length-1];if(e2.sets.length>=20)break;e2.sets.push({a:l?l.a:'',b:l?l.b:'',t:l&&l.t==='d'?'d':'n',done:false});saveAct();render();break}
  case 'check':{const e2=A.ex[i],s=e2.sets[j],k=ex(e2.id).k,p=prevOf(e2.id,j);
   if(!s.done){if(s.a===''&&p)s.a=p.a;if(s.b===''&&p)s.b=p.b;
@@ -1780,6 +1781,17 @@ function gotoEx(){const u=GOTO;GOTO=null;if(tab!=='train'||mini||!S.active)retur
 /* 用動作的固定代號找，不用物件本身：雲端同步會把 S.active 換成新的複本 */
 function promoData(){const A=S.active,u=PROMO;PROMO=null;if(!A||!u)return;const n=A.ex.findIndex(e=>e.u===u);if(n<0||!A.ex[n].sets.some(s=>s.done))return;GOTO=u;if(promote(n)!==n)saveAct()}
 function applyPromo(){promoData();render();if(FO&&!FO.closing){FO.mode='';foRender(true)}}
+function addExs(ids){const A=S.active;ids.forEach(id=>{const p=lastSets(id,A.edit);A.ex.push({id,note:'',sets:blankSets(id,p?Math.min(p.length,6):3,p?p.slice(0,6).map(s=>s.t):null)})});saveAct()}
+/* 下一個還沒做完的動作：先找後面的，再從頭找；沒有就回傳 -1 */
+function nextEx(i){const E=S.active.ex,u=x=>E[x].sets.some(s=>!s.done);for(let k=1;k<E.length;k++){const x=(i+k)%E.length;if(u(x))return x}return -1}
+/* 動作做完後選下一步：剩下的動作、新增動作、完成訓練 */
+function pickNext(){const A=S.active;if(!A||!FO)return;const L=[];let x=nextEx(FO.i);const n0=x;
+ if(x>=0){L.push(x);A.ex.forEach((e,k)=>{if(k!==n0&&k!==FO.i&&e.sets.some(s=>!s.done))L.push(k)})}
+ L.forEach(k=>{const e=A.ex[k];e.u=e.u||uid()});
+ const to=u=>()=>{const B=S.active,n=B?B.ex.findIndex(e=>e.u===u):-1;if(n>=0)openFocus(n)};
+ acts(L.length?'下一個做哪個？':'動作都做完了',[...L.map(k=>({t:`${ex(A.ex[k].id).name} · ${A.ex[k].sets.filter(s=>!s.done).length} 組`,fn:to(A.ex[k].u)})),
+  {t:'＋ 新增動作',fn:()=>picker({onDone:ids=>{if(!ids.length||!S.active)return;const n=S.active.ex.length;addExs(ids);render();openFocus(n)}})},
+  {t:A.edit?'儲存修改':'完成訓練',fn:()=>{closeFocus();setTimeout(finish,540)}}])}
 function openFocus(i,j){const A=S.active;if(!A||!A.ex[i])return;
  const fresh=!FO;if(fresh){const el=document.createElement('div');el.id='focus';
   el.innerHTML=`<div class="fsc"></div><div class="fo" role="dialog" aria-modal="true" aria-label="做組卡"><div class="fhd"></div><div class="fring"></div><div class="fctl"></div><div class="flist"></div></div>`;
@@ -1805,18 +1817,18 @@ const FR=96,FC=2*Math.PI*FR;
 function foTick(){if(!FO||FO.closing)return;const A=S.active;if(!A||!A.ex[FO.i])return;const e=A.ex[FO.i],now=Date.now(),ring=FO.el.querySelector('.fring'),ctl=FO.el.querySelector('.fctl');
  const left=rest?(rest.end-now)/1000:0,cur=FO.cur;
  const mode=rest&&left>0?'rest':cur<0?'done':FO.go===FO.i+'-'+cur?'work':'ready';
- if(mode!==FO.mode){FO.mode=mode;FO.sec=-1;const lab=cur>=0?foLab(e,cur):'',i=FO.i,nx=FO.i<A.ex.length-1;
+ if(mode!==FO.mode){FO.mode=mode;FO.sec=-1;const lab=cur>=0?foLab(e,cur):'',i=FO.i,ni=nextEx(i),nx=ni>=0;
   ring.className='fring '+mode;
-  const info=`<small>組間休息</small><b data-fr>0:00</b><em data-fe>${cur>=0?`下一組：${setName(lab)}`:nx?`下一個：${esc(ex(A.ex[i+1].id).name)}`:'全部完成'}</em>`;
+  const info=`<small>組間休息</small><b data-fr>0:00</b><em data-fe>${cur>=0?`下一組：${setName(lab)}`:nx?`下一個：${esc(ex(A.ex[ni].id).name)}`:'全部完成'}</em>`;
   /* 還有組要做：GO 在圓心、倒數在下；全做完：倒數在圓心、「下一個」在下 */
   const go=`<button class="fplay" data-fo="start" aria-label="略過休息，開始下一組"><strong>GO</strong></button>`,
-   nxb=nx?`<button class="fbtn tn" data-fo="next" aria-label="下一個動作">${ICON.chev}</button>`:`<button class="fbtn tn" data-fo="close" aria-label="收起">${ICON.check}</button>`;
+   nxb=`<button class="fbtn tn" data-fo="pick" aria-label="選下一步">${nx?ICON.chev:ICON.check}</button>`;
   ring.innerHTML=`<svg viewBox="0 0 220 220" aria-hidden="true"><circle class="trk" cx="110" cy="110" r="${FR}" fill="none" stroke-width="14"/><circle class="arc" cx="110" cy="110" r="${FR}" fill="none" stroke-width="14" stroke-linecap="round" stroke-dasharray="${FC}" stroke-dashoffset="${FC}"/></svg>
    ${mode==='rest'?(cur>=0?`<div class="fc">${go}</div>`:`<div class="fc" role="timer">${info}</div>`):`<div class="fc" role="timer">${mode==='ready'?`<button class="fplay" data-fo="start" aria-label="開始${setName(lab)}"><strong>GO</strong><span>${setName(lab)}</span></button>`:`<small>${mode==='done'?'這個動作完成了':`${setName(lab)} · 做組中`}</small><b data-fr>${mode==='done'?'✓':'0:00'}</b>`}<em data-fe>${mode==='done'?`${e.sets.filter(s=>s.done).length} 組完成`:''}</em></div>`}`;
   ctl.innerHTML=mode==='rest'?`<button class="fbtn" data-a="restAdd" data-v="-15">−15</button>${cur>=0?`<div class="finfo" role="timer">${info}</div>`:nxb}<button class="fbtn" data-a="restAdd" data-v="15">+15</button>`
    :mode==='ready'?`<button class="fbtn" data-a="check" data-i="${i}" data-j="${cur}" aria-label="直接完成${setName(lab)}">${ICON.check}</button>`
    :mode==='work'?`<button class="fbtn ok" data-a="check" data-i="${i}" data-j="${cur}" aria-label="完成${setName(lab)}">${ICON.check}</button>`
-   :nx?`<button class="fbtn go" data-fo="next">下一個動作 ›</button>`:`<button class="fbtn" data-fo="close">收起</button>`}
+   :`<button class="fbtn go" data-fo="pick">${nx?'下一個動作 ›':'全部完成'}</button>`}
  const arc=ring.querySelector('.arc'),T=FO.el.querySelector('[data-fr]');let p=1,sec;
  if(mode==='rest'){p=Math.max(0,Math.min(1,left/rest.total));sec=Math.ceil(left)}
  else if(mode==='work'){const el=Math.max(0,(now-FO.t0)/1000);p=(el%60)/60;sec=Math.floor(el)}
@@ -1827,7 +1839,7 @@ function foLoop(){if(!FO||FO.closing)return;foTick();FO.raf=requestAnimationFram
 function foWire(el){const o=el.querySelector('.fo');
  el.querySelector('.fsc').onclick=closeFocus;
  el.addEventListener('click',e=>{const b=e.target.closest('[data-fo]');if(!b||!FO)return;const A=S.active,v=b.dataset.fo;
-  if(v==='start'){if(FO.cur>=0){FO.go=FO.i+'-'+FO.cur;FO.t0=Date.now();if(rest){rest=null;floatBar()}FO.mode='';foTick()}}else if(v==='close')closeFocus();else if(v==='prev'&&FO.i>0)openFocus(FO.i-1);else if(v==='next'&&A&&FO.i<A.ex.length-1)openFocus(FO.i+1)});
+  if(v==='start'){if(FO.cur>=0){FO.go=FO.i+'-'+FO.cur;FO.t0=Date.now();if(rest){rest=null;floatBar()}FO.mode='';foTick()}}else if(v==='pick')pickNext();else if(v==='prev'&&FO.i>0)openFocus(FO.i-1);else if(v==='next'&&A&&FO.i<A.ex.length-1)openFocus(FO.i+1)});
  /* 往下拉收起：拖曳標題區或計時圓環；清單捲到最上面時也可往下拉 */
  let d=null;const L=()=>el.querySelector('.flist');
  el.addEventListener('pointerdown',e=>{if(!FO||FO.closing||e.button>0)return;const z=e.target.closest('.fhd,.fring,.flist');if(!z||e.target.closest('button,input,a'))return;
