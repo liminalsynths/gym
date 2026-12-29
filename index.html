@@ -1122,6 +1122,8 @@ function mzOf(X){const g=guideOf(X),a=mz(g?g[0]:X.m),b=g?mz(g[1]):new Set();a.fo
  return {a,b,st:[...[...b].map(k=>`--m-${k}:var(--mz2)`),...[...a].map(k=>`--m-${k}:var(--mz1)`)].join(';'),n:a.size+b.size}}
 function mzBig(X){const z=mzOf(X);return z.n?`<div class="mbig"><svg viewBox="0 0 214 196" style="${z.st}" role="img" aria-label="訓練肌群示意圖，左為正面、右為背面">${mzU('F')}${mzU('B',114)}</svg></div>`:''}
 const FOODS=[['雞胸肉（熟）100 g',31],['雞蛋 1 顆',6],['鮭魚（熟）100 g',22],['瘦牛肉（熟）100 g',26],['板豆腐 100 g',8],['無糖豆漿 240 ml',7],['鮮奶 240 ml',8],['無糖希臘優格 100 g',10],['毛豆（熟）100 g',12],['乳清蛋白 1 匙',24]];
+/* 食物克數；乳清每匙可自訂 */
+const WHEY=FOODS.length-1,foodG=i=>i===WHEY&&+S.set.whey>0?+S.set.whey:FOODS[i][1];
 const PG={keep:{l:'維持',lo:1.4,hi:2.0,why:'規律運動者建議 1.4–2.0 g/kg 體重（ISSN 2017）'},gain:{l:'增肌',lo:1.6,hi:2.2,why:'約 1.6 g/kg 後增肌效益趨緩，2.2 g/kg 為研究信賴區間上限（Morton 2018）'},cut:{l:'減脂保肌',lo:2.3,hi:3.1,ffm:true,why:'熱量赤字時建議 2.3–3.1 g/kg 去脂體重，以保留肌肉（Helms 2014；ISSN 2017）'}};
 const lastBW=()=>S.bw.length?S.bw[S.bw.length-1]:null;
 const proDay=k=>((S.pro||{})[k]||[]).reduce((t,x)=>t+(+x.g||0),0);
@@ -1135,14 +1137,14 @@ function protCard(){const T=protT(),n=proDay(dkey(Date.now()));
  if(T.need)return `<button class="card pcard" data-a="prot"><div class="pk"><p class="ct">蛋白質建議</p><p class="cv" style="font-size:18px">減脂保肌需要輸入體脂率</p></div>${ICON.chev}</button>`;
  const t=Math.round(T.lo);
  return `<div class="card pcd"><button class="pcard" data-a="prot" aria-label="今日蛋白質 ${fN(n)} / ${t} 克，查看詳情"><div class="ring">${ring(n,t,72,9)}<div><b class="num">${Math.round(n/t*100)}%</b></div></div><div class="pk"><p class="ct">今日蛋白質</p><p class="cv num">${fN(n)} <small>/ ${t} g</small></p><small>${T.ref?`以 ${wD(REFW)} ${U()} 參考 · 點此填體重`:`${T.g.l} · ${T.meals} 餐，每餐約 ${Math.round(T.lo/T.meals)} g`}</small></div>${ICON.chev}</button>
- <div class="pq"><button class="pqb" data-a="proNum" aria-label="輸入克數">${ICON.plus}</button><div class="pqs">${foodTop().map(i=>`<button data-a="proAdd" data-i="${i}" aria-label="加入${FOODS[i][0]}，${FOODS[i][1]} 克">${FOODS[i][0].split(' ')[0].replace(/（.*/,'')}<b>+${FOODS[i][1]}</b></button>`).join('')}</div>
+ <div class="pq"><button class="pqb" data-a="proNum" aria-label="輸入克數">${ICON.plus}</button><div class="pqs">${foodTop().map(i=>`<button data-a="proAdd" data-i="${i}" aria-label="加入${FOODS[i][0]}，${foodG(i)} 克">${FOODS[i][0].split(' ')[0].replace(/（.*/,'')}<b>+${foodG(i)}</b></button>`).join('')}</div>
  <div class="pqn"><input class="in" id="pqv" inputmode="decimal" enterkeyhint="done" placeholder="克數" aria-label="蛋白質克數"><button class="pqb ok" data-a="proOk" aria-label="加入">${ICON.check}</button></div></div></div>`}
 /* 常吃的排前面（依近兩週紀錄次數） */
 function foodTop(){const c={};Object.values(S.pro||{}).forEach(l=>l.forEach(x=>c[x.n]=(c[x.n]||0)+1));return FOODS.map((_,i)=>i).sort((a,b)=>(c[FOODS[b][0]]||0)-(c[FOODS[a][0]]||0)||a-b)}
 /* 首頁直接加：只更新數字與圓環，食物列的捲動位置不動 */
 function proQuick(g,n){const k=dkey(Date.now());S.pro=S.pro||{};const it={g,n};S.pro[k]=[...(S.pro[k]||[]),it];savePro();
  const up=()=>{const c=document.querySelector('.pcd .pcard');if(!c)return;const t=document.createElement('div');t.innerHTML=protCard();const q=t.querySelector('.pcard');if(q)c.replaceWith(q)};up();
- toast(`${n==='自訂'?'':n+'　'}+${fN(g)} g`,()=>{const l=S.pro[k]||[],i=l.findIndex(x=>x===it||(x.g===g&&x.n===n));if(i>=0)S.pro[k]=l.filter((_,x)=>x!==i);savePro();up()})}
+ toast(`${n==='自訂'?'':n+'　'}+${g} g`,()=>{const l=S.pro[k]||[],i=l.findIndex(x=>x===it||(x.g===g&&x.n===n));if(i>=0)S.pro[k]=l.filter((_,x)=>x!==i);savePro();up()})}
 function proNum(on){const q=document.querySelector('.pcd .pq');if(!q)return;q.classList.toggle('num',on);const b=q.querySelector('[data-a=proNum]'),v=q.querySelector('#pqv');b.setAttribute('aria-label',on?'取消':'輸入克數');if(on)v.focus();else{v.value='';v.blur()}}
 function proOk(){const e=document.querySelector('#pqv'),v=parseFloat(String(e.value).replace(',','.'));if(!(v>0&&v<=300)){e.focus();return}proNum(false);proQuick(Math.round(v*10)/10,'自訂')}
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&e.target.id==='pqv'){e.preventDefault();proOk()}});
@@ -1152,7 +1154,8 @@ function protSheet(){const s=sheet({title:'蛋白質',left:'完成',body:'<div i
   <button class="row" data-x="bw"><span class="k">體重</span><span class="v">${b?`${wD(b.v)} ${U()} · ${md(keyT(b.d))}`:`<span style="color:var(--tintT)">參考 ${wD(REFW)} ${U()} · 點此填寫</span>`}</span>${ICON.chev}</button>
   <div class="row" style="flex-wrap:wrap"><span class="k">目標</span><div class="seg" style="min-width:230px">${Object.entries(PG).map(([key,g])=>`<button data-x="pg" data-v="${key}" aria-pressed="${key===goal}">${g.l}</button>`).join('')}</div></div>
   ${PG[goal].ffm?`<label class="row"><span class="k">體脂率</span><input id="pbf" class="in" style="width:84px" inputmode="decimal" value="${esc(S.set.bf||'')}" placeholder="例如 20"><span class="v">%</span></label>`:''}
-  <div class="row"><span class="k">每天幾餐</span><div class="step"><button data-x="ml" data-v="-1" aria-label="減少">−</button><b>${meals} 餐</b><button data-x="ml" data-v="1" aria-label="增加">＋</button></div></div></div>`;
+  <div class="row"><span class="k">每天幾餐</span><div class="step"><button data-x="ml" data-v="-1" aria-label="減少">−</button><b>${meals} 餐</b><button data-x="ml" data-v="1" aria-label="增加">＋</button></div></div>
+  <label class="row"><span class="k">乳清每匙</span><input id="pwh" class="in" style="width:84px" inputmode="decimal" enterkeyhint="done" value="${foodG(WHEY)}" aria-label="乳清每匙蛋白質克數"><span class="v">g</span></label></div>`;
   if(T.need)h+=`<div class="card" style="margin-top:14px"><p class="cv">請輸入體脂率</p><p class="cap" style="margin:0">減脂期的研究建議以「去脂體重」計算（體重 × (1 − 體脂率)），不知道體脂率時可先選「增肌」，以體重 1.6–2.2 g/kg 為最低參考。</p></div>`;
   else{const per=v=>v/T.bw,MX=3.4,x=v=>Math.min(100,v/MX*100),lo=per(T.lo),hi=per(T.hi);
    h+=`<div class="card" style="margin-top:14px"><p class="ct">每日建議</p><p class="cv" style="font-size:34px;margin:0">${Math.round(T.lo)}–${Math.round(T.hi)} <small>g / 天</small></p>
@@ -1163,11 +1166,11 @@ function protSheet(){const s=sheet({title:'蛋白質',left:'完成',body:'<div i
    <p class="cap" style="margin:8px 0 0">研究建議每餐約 0.4 g/kg、至少分 4 餐，平均分配比集中一餐好（Schoenfeld &amp; Aragon 2018）。</p></div>`;
    const days=Array.from({length:7},(_,i)=>dkey(addDays(dayStart(Date.now()),i-6))),vals=days.map(proDay),top=Math.max(T.hi,...vals),t=Math.round(T.lo);
    h+=`<p class="mh">今天</p><div class="card"><div class="pcard" style="margin:0"><div class="ring">${ring(n,t,72,9)}<div><b class="num">${Math.round(n/t*100)}%</b></div></div><div class="pk"><p class="cv num" style="font-size:28px">${fN(n)} <small>/ ${t} g</small></p><small>${n>=t?'已達每日建議':'還差 '+fN(t-n)+' g'}</small></div></div>
-   <div class="pchips">${FOODS.map((f,i)=>`<button data-x="add" data-i="${i}">${f[0].split(' ')[0]}<b>+${f[1]}</b></button>`).join('')}</div>
+   <div class="pchips">${FOODS.map((f,i)=>`<button data-x="add" data-i="${i}">${f[0].split(' ')[0]}<b ${i===WHEY?'data-wh':''}>+${foodG(i)}</b></button>`).join('')}</div>
    <div class="padd"><input id="pgv" class="in" inputmode="decimal" placeholder="克數" aria-label="自訂蛋白質克數"><button class="btn" data-x="addc">加入</button></div>
    ${list.length?`<div class="grp" style="margin-top:12px">${list.map((x,i)=>`<div class="row"><span class="k">${esc(x.n)}</span><span class="num">${fN(x.g)} g</span><button class="more" style="position:static;color:var(--red)" data-x="del" data-i="${i}" aria-label="刪除">✕</button></div>`).join('')}</div>`:''}</div>
    <p class="mh">近 7 天</p><div class="card"><div class="pbars" role="img" aria-label="近 7 天蛋白質攝取">${days.map((dk,i)=>`<div class="pb2 ${vals[i]>=t?'ok':''}" title="${md(keyT(dk))} ${fN(vals[i])} g"><i style="height:${vals[i]/top*100}%"></i></div>`).join('')}<div class="gl" style="bottom:${t/top*100}%"><span>目標 ${t} g</span></div></div><div class="plab">${days.map(dk=>`<span>${WD[new Date(keyT(dk)).getDay()]}</span>`).join('')}</div></div>`}
-  h+=`<p class="mh">常見食物蛋白質（約略值）</p><div class="card"><table class="ftab">${FOODS.map(f=>`<tr><td>${f[0]}</td><td>${f[1]} g</td></tr>`).join('')}</table><p class="cap" style="margin:8px 0 0">依品牌與烹調方式不同，請以包裝營養標示為準。</p></div>
+  h+=`<p class="mh">常見食物蛋白質（約略值）</p><div class="card"><table class="ftab">${FOODS.map((f,i)=>`<tr><td>${f[0]}</td><td>${foodG(i)} g</td></tr>`).join('')}</table><p class="cap" style="margin:8px 0 0">依品牌與烹調方式不同，請以包裝營養標示為準。</p></div>
   <p class="mh">依據與注意事項</p><div class="card"><ol class="refs">
   <li>Jäger et al., 2017, ISSN 蛋白質立場聲明 <a href="https://doi.org/10.1186/s12970-017-0177-8">doi:10.1186/s12970-017-0177-8</a></li>
   <li>Morton et al., 2018, Br J Sports Med 統合分析 <a href="https://doi.org/10.1136/bjsports-2017-097608">doi:10.1136/bjsports-2017-097608</a></li>
@@ -1177,12 +1180,13 @@ function protSheet(){const s=sheet({title:'蛋白質',left:'完成',body:'<div i
   s.querySelector('#pv').innerHTML=h};
  d();
  const mo=new MutationObserver(()=>{if(!document.body.contains(s)){mo.disconnect();return}d()});mo.observe(document.body,{childList:true});
- s.querySelector('.shb').onchange=e=>{if(e.target.id==='pbf'){const v=parseFloat(String(e.target.value).replace(',','.'));S.set.bf=v>=3&&v<=60?Math.round(v*10)/10:'';saveMeta();d()}};
+ s.querySelector('.shb').onchange=e=>{if(e.target.id==='pwh'){const v=parseFloat(String(e.target.value).replace(',','.'));if(v>=1&&v<=100){S.set.whey=Math.round(v*10)/10;saveMeta()}else toast('請輸入 1–100 克');e.target.value=foodG(WHEY);const c=s.querySelector('[data-wh]');if(c)c.textContent='+'+foodG(WHEY);const r=s.querySelector('.ftab tr:last-child td:last-child');if(r)r.textContent=foodG(WHEY)+' g';return}
+  if(e.target.id==='pbf'){const v=parseFloat(String(e.target.value).replace(',','.'));S.set.bf=v>=3&&v<=60?Math.round(v*10)/10:'';saveMeta();d()}};
  s.querySelector('.shb').onclick=e=>{const x=e.target.closest('[data-x]');if(!x)return;const a=x.dataset.x,k=dkey(Date.now());S.pro=S.pro||{};
   if(a==='bw')bwSheet();
   else if(a==='pg'){S.set.pg=x.dataset.v;saveMeta();d()}
   else if(a==='ml'){S.set.meals=Math.min(6,Math.max(2,(S.set.meals||4)+ +x.dataset.v));saveMeta();d()}
-  else if(a==='add'){const f=FOODS[+x.dataset.i];S.pro[k]=[...(S.pro[k]||[]),{g:f[1],n:f[0]}];savePro();d();toast(`+${f[1]} g`)}
+  else if(a==='add'){const n=+x.dataset.i,g=foodG(n);S.pro[k]=[...(S.pro[k]||[]),{g,n:FOODS[n][0]}];savePro();d();toast(`+${g} g`)}
   else if(a==='addc'){const v=parseFloat(String(s.querySelector('#pgv').value).replace(',','.'));if(!(v>0&&v<=300)){s.querySelector('#pgv').focus();return}S.pro[k]=[...(S.pro[k]||[]),{g:Math.round(v*10)/10,n:'自訂'}];savePro();d()}
   else if(a==='del'){const old=(S.pro[k]||[]).slice();S.pro[k]=old.filter((_,i)=>i!==+x.dataset.i);savePro();d();toast('已刪除',()=>{S.pro[k]=old;savePro();d()})}}}
 function streakW(L){const ws=weekStart(Date.now());let n=0;for(let i=0;i<520;i++){const a=addDays(ws,-7*i),b=addDays(a,7);if(L.some(w=>w.start>=a&&w.start<b))n++;else if(i===0)continue;else break}return n}
@@ -1806,7 +1810,7 @@ document.addEventListener('click',e=>{unlock();
  case 'met':P.m=i;render();break;
  case 'bw':bwSheet();break;
  case 'prot':protSheet();break;
-  case 'proAdd':{const f=FOODS[+b.dataset.i];proQuick(f[1],f[0]);break}
+  case 'proAdd':{const n=+b.dataset.i;proQuick(foodG(n),FOODS[n][0]);break}
   case 'proNum':proNum(!b.closest('.pq').classList.contains('num'));break;
   case 'proOk':proOk();break;
  case 'exTxt':txtSheet();break;
