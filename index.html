@@ -381,6 +381,7 @@ textarea.fin{min-height:160px;font:14px/1.4 ui-monospace,Menlo,monospace}
 .fc b{display:block;font-size:64px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-1.5px;margin:2px 0}
 .fc em{display:block;font-style:normal;font-size:14px;color:var(--ink2);margin-top:2px;font-variant-numeric:tabular-nums}
 .fring.rest .fc small{color:var(--tintT)}.fring.work .fc small,.fring.done .fc small{color:var(--green)}
+.ftop .fpk{color:var(--tintT)}.ftop .fpk svg{width:22px;height:22px}
 .fctl{flex:none;display:flex;gap:10px;justify-content:center;padding:10px 16px 14px;flex-wrap:wrap;align-items:center;gap:28px;min-height:104px;box-sizing:border-box}
 .fbtn{min-height:50px;min-width:72px;padding:0 18px;border-radius:25px;background:var(--fill);font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
 .fbtn.go{flex:1;max-width:340px;background:var(--greenF);color:#fff}
@@ -408,7 +409,7 @@ textarea.fin{min-height:160px;font:14px/1.4 ui-monospace,Menlo,monospace}
 .fctl .fbtn.tn svg{color:#fff;opacity:1}
 /* 箭頭尖端朝一側，視覺重心偏後，往尖端方向補一點 */
 .fctl .fbtn.tn svg.chev{translate:2.5px 0}
-.fnav svg{translate:1.5px 0}.fnav.l svg{translate:-1.5px 0}
+.fnav svg{translate:1.5px 0}.fnav.l svg{translate:-1.5px 0}.fnav.fpk svg{translate:none}
 .fctl .fbtn.ok{width:80px;min-width:80px;height:80px;background:var(--greenF);color:#fff}
 .fctl .fbtn.ok svg{width:34px;height:34px}
 .flist{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 12px calc(20px + env(safe-area-inset-bottom,0px))}
@@ -667,6 +668,7 @@ const fmtDur=ms=>{if(!(ms>0))return '0 分';const m=Math.max(1,Math.round(ms/6e4
 const clock=s=>{s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return (h?h+':'+pad(m):m)+':'+pad(x)};
 const LB=2.20462262;
 const ICON={
+list:'<svg viewBox="0 0 24 24" class="ic" style="stroke-width:2.2"><path d="M9 6.5h11M9 12h11M9 17.5h11M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01"/></svg>',
 copy:'<svg viewBox="0 0 24 24" class="ic" style="stroke-width:2"><rect x="8.5" y="8.5" width="12" height="12" rx="2.5"/><path d="M15.5 8.5V6a2.5 2.5 0 0 0-2.5-2.5H6A2.5 2.5 0 0 0 3.5 6v7A2.5 2.5 0 0 0 6 15.5h2.5"/></svg>',
 share:'<svg viewBox="0 0 24 24" class="ic" style="stroke-width:2"><path d="M12 14.5V3.5M8 7.5l4-4 4 4M6 10.5H5.5A1.5 1.5 0 0 0 4 12v7.5A1.5 1.5 0 0 0 5.5 21h13a1.5 1.5 0 0 0 1.5-1.5V12a1.5 1.5 0 0 0-1.5-1.5H18"/></svg>',
 timer:'<svg viewBox="0 0 24 24" class="ic" style="stroke-width:2"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M9.5 2.8h5M18.6 6.4l1.4-1.4"/></svg>',
@@ -1820,7 +1822,7 @@ function foRender(keep){if(!FO||FO.closing)return;const A=S.active;if(!A||!A.ex[
  const i=FO.i,e=A.ex[i],X=ex(e.id),k=X.k,sg=suggest(e),all=e.sets.length&&e.sets.every(s=>s.done),cur=foCur(e),el=FO.el;
  const dc=e.sets.filter(s=>s.done).length;FO.dc=dc;
  if(cur>=0)FO.j=cur;FO.cur=cur;
- el.querySelector('.fhd').innerHTML=`<div class="fgrab"></div><div class="ftop"><button class="fnav l" data-fo="prev" ${i>0?'':'disabled'} aria-label="上一個動作">${ICON.chev}</button><h2>${esc(X.name)}</h2><button class="fnav" data-fo="next" ${i<A.ex.length-1?'':'disabled'} aria-label="下一個動作">${ICON.chev}</button></div><p class="fsub">${esc(X.m)} · ${esc(X.eq)}${e.r?` · 目標 ${esc(e.r)} 次`:''} · 第 ${i+1}/${A.ex.length} 個動作</p>`;
+ el.querySelector('.fhd').innerHTML=`<div class="fgrab"></div><div class="ftop"><button class="fnav l" data-fo="prev" ${i>0?'':'disabled'} aria-label="上一個動作">${ICON.chev}</button><h2>${esc(X.name)}</h2><button class="fnav fpk" data-fo="pick" aria-label="選擇動作" title="選擇動作">${ICON.list}</button><button class="fnav" data-fo="next" ${i<A.ex.length-1?'':'disabled'} aria-label="下一個動作">${ICON.chev}</button></div><p class="fsub">${esc(X.m)} · ${esc(X.eq)}${e.r?` · 目標 ${esc(e.r)} 次`:''} · 第 ${i+1}/${A.ex.length} 個動作</p>`;
  const L=el.querySelector('.flist'),st=L.scrollTop;
  L.innerHTML=`<div class="fcard"><div class="ctl"><div class="step"><button data-a="setDn" data-i="${i}" aria-label="減少一組">−</button><b>${e.sets.length} 組</b><button data-a="addSet" data-i="${i}" aria-label="增加一組">＋</button></div>
   ${sg?`<button class="sug" data-a="sug" data-i="${i}" aria-label="套用建議：${esc(sg.why)}">建議 ${wD(sg.a)} × ${sg.b}</button>`:'<span></span>'}
@@ -1832,7 +1834,7 @@ function foRender(keep){if(!FO||FO.closing)return;const A=S.active;if(!A||!A.ex[
 const foTodo=()=>{const A=S.active,n=A.ex.map((_,x)=>x).filter(x=>x!==FO.i&&A.ex[x].sets.some(s=>!s.done));return [...n.filter(x=>x>FO.i),...n.filter(x=>x<FO.i)]};
 /* 做完一個動作後，跳出選單選下一個要做的 */
 function foPick(){const A=S.active;if(!A||!FO)return;
- acts('下一個要做哪個動作？',[...foTodo().map(x=>{const e=A.ex[x],d=e.sets.filter(s=>s.done).length;return {t:ex(e.id).name+(d?`（已做 ${d}/${e.sets.length} 組）`:`（${e.sets.length} 組）`),fn:()=>{const c=S.active,n=c?(c.ex[x]&&c.ex[x].id===e.id?x:c.ex.findIndex(q=>q.id===e.id)):-1;if(n>=0)openFocus(n)}}}),
+ acts(FO.cur>=0?'要換做哪個動作？':'下一個要做哪個動作？',[...foTodo().map(x=>{const e=A.ex[x],d=e.sets.filter(s=>s.done).length;return {t:ex(e.id).name+(d?`（已做 ${d}/${e.sets.length} 組）`:`（${e.sets.length} 組）`),fn:()=>{const c=S.active,n=c?(c.ex[x]&&c.ex[x].id===e.id?x:c.ex.findIndex(q=>q.id===e.id)):-1;if(n>=0)openFocus(n)}}}),
   {t:'＋ 加入其他動作',fn:()=>picker({title:'下一個動作',multi:false,onDone:([id])=>{const c=S.active;if(!c)return;const p=lastSets(id,c.edit);
    c.ex.push({id,note:'',sets:blankSets(id,p?Math.min(p.length,6):3,p?p.slice(0,6).map(s=>s.t):null)});saveAct();render();openFocus(c.ex.length-1)}})}])}
 const FR=96,FC=2*Math.PI*FR;
