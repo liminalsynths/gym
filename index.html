@@ -1125,14 +1125,16 @@ const FOODS=[['雞胸肉（熟）100 g',31],['雞蛋 1 顆',6],['鮭魚（熟）
 const PG={keep:{l:'維持',lo:1.4,hi:2.0,why:'規律運動者建議 1.4–2.0 g/kg 體重（ISSN 2017）'},gain:{l:'增肌',lo:1.6,hi:2.2,why:'約 1.6 g/kg 後增肌效益趨緩，2.2 g/kg 為研究信賴區間上限（Morton 2018）'},cut:{l:'減脂保肌',lo:2.3,hi:3.1,ffm:true,why:'熱量赤字時建議 2.3–3.1 g/kg 去脂體重，以保留肌肉（Helms 2014；ISSN 2017）'}};
 const lastBW=()=>S.bw.length?S.bw[S.bw.length-1]:null;
 const proDay=k=>((S.pro||{})[k]||[]).reduce((t,x)=>t+(+x.g||0),0);
-function protT(){const b=lastBW();if(!b)return null;const g=PG[S.set.pg||'gain'],bf=+S.set.bf,meals=S.set.meals||4;
- if(g.ffm&&!(bf>=3&&bf<=60))return {bw:b.v,g,need:true,meals};
- const base=g.ffm?b.v*(1-bf/100):b.v;return {bw:b.v,base,basis:g.ffm?'去脂體重':'體重',g,lo:base*g.lo,hi:base*g.hi,meals}}
+/* 還沒記錄體重時先用的參考體重（kg），畫面會標明 */
+const REFW=70;
+function protT(){const b=lastBW()||{v:REFW,ref:true};const g=PG[S.set.pg||'gain'],bf=+S.set.bf,meals=S.set.meals||4;
+ if(g.ffm&&!(bf>=3&&bf<=60))return {bw:b.v,ref:b.ref,g,need:true,meals};
+ const base=g.ffm?b.v*(1-bf/100):b.v;return {bw:b.v,ref:b.ref,base,basis:g.ffm?'去脂體重':b.ref?'參考體重':'體重',g,lo:base*g.lo,hi:base*g.hi,meals}}
 function savePro(){const cut=dkey(addDays(dayStart(Date.now()),-14));for(const k in S.pro)if(k<cut&&S.pro[k].length>1)S.pro[k]=[{g:proDay(k),n:'當日合計'}];saveMeta()}
 function protCard(){const T=protT(),n=proDay(dkey(Date.now()));
- if(!T||T.need)return `<button class="card pcard" data-a="prot"><div class="pk"><p class="ct">蛋白質建議</p><p class="cv" style="font-size:18px">${!T?'記錄體重後計算每日建議量':'減脂保肌需要輸入體脂率'}</p></div>${ICON.chev}</button>`;
+ if(T.need)return `<button class="card pcard" data-a="prot"><div class="pk"><p class="ct">蛋白質建議</p><p class="cv" style="font-size:18px">減脂保肌需要輸入體脂率</p></div>${ICON.chev}</button>`;
  const t=Math.round(T.lo);
- return `<div class="card pcd"><button class="pcard" data-a="prot" aria-label="今日蛋白質 ${fN(n)} / ${t} 克，查看詳情"><div class="ring">${ring(n,t,72,9)}<div><b class="num">${Math.round(n/t*100)}%</b></div></div><div class="pk"><p class="ct">今日蛋白質</p><p class="cv num">${fN(n)} <small>/ ${t} g</small></p><small>${T.g.l} · ${T.meals} 餐，每餐約 ${Math.round(T.lo/T.meals)} g</small></div>${ICON.chev}</button>
+ return `<div class="card pcd"><button class="pcard" data-a="prot" aria-label="今日蛋白質 ${fN(n)} / ${t} 克，查看詳情"><div class="ring">${ring(n,t,72,9)}<div><b class="num">${Math.round(n/t*100)}%</b></div></div><div class="pk"><p class="ct">今日蛋白質</p><p class="cv num">${fN(n)} <small>/ ${t} g</small></p><small>${T.ref?`以 ${wD(REFW)} ${U()} 參考 · 點此填體重`:`${T.g.l} · ${T.meals} 餐，每餐約 ${Math.round(T.lo/T.meals)} g`}</small></div>${ICON.chev}</button>
  <div class="pq"><button class="pqb" data-a="proNum" aria-label="輸入克數">${ICON.plus}</button><div class="pqs">${foodTop().map(i=>`<button data-a="proAdd" data-i="${i}" aria-label="加入${FOODS[i][0]}，${FOODS[i][1]} 克">${FOODS[i][0].split(' ')[0].replace(/（.*/,'')}<b>+${FOODS[i][1]}</b></button>`).join('')}</div>
  <div class="pqn"><input class="in" id="pqv" inputmode="decimal" enterkeyhint="done" placeholder="克數" aria-label="蛋白質克數"><button class="pqb ok" data-a="proOk" aria-label="加入">${ICON.check}</button></div></div></div>`}
 /* 常吃的排前面（依近兩週紀錄次數） */
@@ -1147,12 +1149,11 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&e.ta
 function protSheet(){const s=sheet({title:'蛋白質',left:'完成',body:'<div id="pv"></div>',onClose:render});
  const d=()=>{const T=protT(),b=lastBW(),goal=S.set.pg||'gain',meals=S.set.meals||4,k=dkey(Date.now()),list=(S.pro||{})[k]||[],n=proDay(k);
   let h=`<div class="grp">
-  <button class="row" data-x="bw"><span class="k">體重</span><span class="v">${b?`${wD(b.v)} ${U()} · ${md(keyT(b.d))}`:'尚未記錄'}</span>${ICON.chev}</button>
+  <button class="row" data-x="bw"><span class="k">體重</span><span class="v">${b?`${wD(b.v)} ${U()} · ${md(keyT(b.d))}`:`<span style="color:var(--tintT)">參考 ${wD(REFW)} ${U()} · 點此填寫</span>`}</span>${ICON.chev}</button>
   <div class="row" style="flex-wrap:wrap"><span class="k">目標</span><div class="seg" style="min-width:230px">${Object.entries(PG).map(([key,g])=>`<button data-x="pg" data-v="${key}" aria-pressed="${key===goal}">${g.l}</button>`).join('')}</div></div>
   ${PG[goal].ffm?`<label class="row"><span class="k">體脂率</span><input id="pbf" class="in" style="width:84px" inputmode="decimal" value="${esc(S.set.bf||'')}" placeholder="例如 20"><span class="v">%</span></label>`:''}
   <div class="row"><span class="k">每天幾餐</span><div class="step"><button data-x="ml" data-v="-1" aria-label="減少">−</button><b>${meals} 餐</b><button data-x="ml" data-v="1" aria-label="增加">＋</button></div></div></div>`;
-  if(!T)h+=`<div class="card" style="margin-top:14px"><p class="cv">先記錄體重</p><p class="cap" style="margin:0">建議量依體重計算。</p><button class="btn" data-x="bw">記錄體重</button></div>`;
-  else if(T.need)h+=`<div class="card" style="margin-top:14px"><p class="cv">請輸入體脂率</p><p class="cap" style="margin:0">減脂期的研究建議以「去脂體重」計算（體重 × (1 − 體脂率)），不知道體脂率時可先選「增肌」，以體重 1.6–2.2 g/kg 為最低參考。</p></div>`;
+  if(T.need)h+=`<div class="card" style="margin-top:14px"><p class="cv">請輸入體脂率</p><p class="cap" style="margin:0">減脂期的研究建議以「去脂體重」計算（體重 × (1 − 體脂率)），不知道體脂率時可先選「增肌」，以體重 1.6–2.2 g/kg 為最低參考。</p></div>`;
   else{const per=v=>v/T.bw,MX=3.4,x=v=>Math.min(100,v/MX*100),lo=per(T.lo),hi=per(T.hi);
    h+=`<div class="card" style="margin-top:14px"><p class="ct">每日建議</p><p class="cv" style="font-size:34px;margin:0">${Math.round(T.lo)}–${Math.round(T.hi)} <small>g / 天</small></p>
    <p class="cap" style="margin:4px 0 0">${T.g.lo}–${T.g.hi} g × ${T.basis} ${nf(T.base,1)} kg${T.g.ffm?`（體重 ${nf(T.bw,1)} kg、體脂 ${esc(S.set.bf)}%）`:''}</p>
