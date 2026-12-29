@@ -582,13 +582,9 @@ main.zg{position:fixed;margin:0;pointer-events:none;background:var(--bg);overflo
 @media(prefers-reduced-motion:reduce){button{transition:none}}
 /* 肌群示意圖 */
 :root{--mz1:light-dark(#f0443a,#ff453a);--mz2:light-dark(#f8b3a6,#8a3d36)}
-.mth{width:46px;height:46px;border-radius:10px;background:var(--fill2);overflow:hidden;flex:none;display:block}
-.mthb{float:right;margin:0 16px 6px 10px}.mthb:empty{display:none}
-.exc .ctl,.exc .note{clear:both}
-.pkrow .mth{margin:-3px 0}
 .mbig{background:var(--card);border-radius:14px;padding:14px;margin-bottom:10px;text-align:center}
 .mbig svg{display:block;margin:0 auto;width:min(100%,250px);height:auto}
-.mth,.mbig{--bodyN:var(--bodyN2);--bodyB:var(--bodyB2)}
+.mbig{--bodyN:var(--bodyN2);--bodyB:var(--bodyB2)}
 .gm span:nth-child(1) small::before,.gm span:nth-child(2) small::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;background:var(--mz1)}
 .gm span:nth-child(2) small::before{background:var(--mz2)}
 body::after{content:'';position:fixed;left:0;right:0;bottom:0;height:calc(96px + env(safe-area-inset-bottom,0px));z-index:18;pointer-events:none;background:linear-gradient(to top,var(--bg) 40%,transparent)}
@@ -1073,7 +1069,6 @@ const MZ=[[/上胸/,'cu'],[/下胸|胸大肌下部/,'cl'],[/胸/,'cu cl'],[/背�
  [/前三角/,'fd'],[/中三角/,'sd'],[/後三角|旋轉肌/,'rd'],[/肩/,'fd sd rd'],[/三頭/,'tr'],[/二頭|肱肌/,'bi'],[/肱橈|前臂/,'fa'],[/臀中|臀小/,'gx'],[/臀大/,'gl'],[/臀/,'gl gx'],[/股四頭/,'qd'],[/膕繩/,'hm'],[/內收/,'ad'],[/小腿|腓腸|比目魚/,'cv'],[/下肢|^腿$/,'qd hm gl cv'],[/上肢/,'fd sd bi tr'],
  [/腹斜|前鋸/,'ob'],[/下腹/,'al'],[/腹直/,'au al'],[/腹橫|核心/,'au al ob'],[/髖屈/,'hf'],[/全身/,'cu lu ll fd rd qd hm gl au']];
 const mz=t=>new Set(String(t||'').split('、').flatMap(x=>{const r=MZ.find(([q])=>q.test(x));return r?r[1].split(' '):[]}));
-const MFR='cu cl fd bi au al ob qd ad hf'.split(' '),MLO='gl gx qd hm ad cv'.split(' ');
 {const c=k=>`fill="var(--m-${k},var(--bodyB))"`,N='fill="var(--bodyN)"',
  arm=k=>`<ellipse cx="22" cy="62" rx="6" ry="12" ${c(k)}/><ellipse cx="19" cy="87" rx="5" ry="12" ${c('fa')}/><circle cx="18" cy="103" r="4.5" ${N}/><ellipse cx="39" cy="190" rx="6" ry="3.5" ${N}/><path d="M26.6 34A9 8 0 0 0 26.6 50z" ${c('sd')}/>`,
  F=arm('bi')+`<path d="M27.6 34A9 8 0 0 1 27.6 50z" ${c('fd')}/><path d="M49.5 36H36q-4.3 2.5-5.2 8.3H49.5z" ${c('cu')}/><path d="M49.5 45.3H30.7q-.1 2.3.3 4.7 5 8 18.5 6z" ${c('cl')}/><rect x="40" y="59" width="9.5" height="22" rx="3" ${c('au')}/><rect x="40" y="82" width="9.5" height="15" rx="3" ${c('al')}/><path d="M38.5 60Q33 76 36 94h2.5z" ${c('ob')}/><path d="M36 96.5l12.5 3-3.5 7.5-10-3z" ${c('hf')}/><ellipse cx="39.3" cy="130" rx="7.5" ry="22" ${c('qd')}/><ellipse cx="47.5" cy="122" rx="2.2" ry="14" ${c('ad')}/><ellipse cx="40" cy="170" rx="6" ry="15" fill="var(--bodyB)"/>`,
@@ -1083,10 +1078,6 @@ const MFR='cu cl fd bi au al ob qd ad hf'.split(' '),MLO='gl gx qd hm ad cv'.spl
 function mzOf(X){const g=guideOf(X),a=mz(g?g[0]:X.m),b=g?mz(g[1]):new Set();a.forEach(k=>b.delete(k));
  return {a,b,st:[...[...b].map(k=>`--m-${k}:var(--mz2)`),...[...a].map(k=>`--m-${k}:var(--mz1)`)].join(';'),n:a.size+b.size}}
 const mzU=(k,x=0)=>`<use href="#mz${k}" x="${x}" width="100" height="196"/>`;
-/* 小圖：只取主要肌群那一面，並放大到上半身或下半身 */
-function mzThumb(X){const z=mzOf(X);if(!z.n)return '';const m=[...(z.a.size?z.a:z.b)],fr=m.filter(k=>MFR.includes(k)).length,bk=m.filter(k=>!MFR.includes(k)&&k!=='sd'&&k!=='fa').length,lo=m.filter(k=>MLO.includes(k)).length;
- const box=m.length>7?'-48 0 196 196':lo===m.length?'0 92 100 100':lo?'-48 0 196 196':'9 24 82 82';
- return `<svg class="mth" viewBox="${box}" style="${z.st}" aria-hidden="true">${mzU(bk>fr?'B':'F')}</svg>`}
 function mzBig(X){const z=mzOf(X);return z.n?`<div class="mbig"><svg viewBox="0 0 230 196" style="${z.st}" role="img" aria-label="訓練肌群示意圖，左為正面、右為背面">${mzU('F')}${mzU('B',130)}</svg></div>`:''}
 const FOODS=[['雞胸肉（熟）100 g',31],['雞蛋 1 顆',6],['鮭魚（熟）100 g',22],['瘦牛肉（熟）100 g',26],['板豆腐 100 g',8],['無糖豆漿 240 ml',7],['鮮奶 240 ml',8],['無糖希臘優格 100 g',10],['毛豆（熟）100 g',12],['乳清蛋白 1 匙',24]];
 const PG={keep:{l:'維持',lo:1.4,hi:2.0,why:'規律運動者建議 1.4–2.0 g/kg 體重（ISSN 2017）'},gain:{l:'增肌',lo:1.6,hi:2.2,why:'約 1.6 g/kg 後增肌效益趨緩，2.2 g/kg 為研究信賴區間上限（Morton 2018）'},cut:{l:'減脂保肌',lo:2.3,hi:3.1,ffm:true,why:'熱量赤字時建議 2.3–3.1 g/kg 去脂體重，以保留肌肉（Helms 2014；ISSN 2017）'}};
@@ -1208,7 +1199,7 @@ function exCard(e,i,best){const X=ex(e.id),k=X.k,[ca,cb]=COLS[k](),B=best[e.id],
  if(B){const key=PRK[k][0];let bv=B[key]||0;e.sets.forEach((s,j)=>{if(s.done&&s.t!=='w'){const v=setMet(k,s);if(v>bv+1e-6){bv=v;prI=j}}})}
  const all=e.sets.length&&e.sets.every(s=>s.done);
  return `<section class="exc" aria-label="${esc(X.name)}"><div class="exh"><button class="exn" data-a="exHist" data-id="${esc(e.id)}">${esc(X.name)}</button><button class="more" data-a="focus" data-i="${i}" aria-label="開啟做組卡">${ICON.timer}</button><button class="more" data-a="swap" data-i="${i}" aria-label="更換動作">${ICON.swap}</button><button class="more" data-a="exMenu" data-i="${i}" aria-label="${esc(X.name)} 選項">${ICON.dots}</button>${S.active.ex.length>1?`<span class="grip" data-grip="${i}" role="button" aria-label="按住拖曳調整「${esc(X.name)}」順序，也可用選項中的上移／下移">${ICON.grip}</span>`:''}</div>
- <button class="mthb" data-a="exHist" data-id="${esc(e.id)}" aria-label="查看${esc(X.name)}訓練肌群">${mzThumb(X)}</button><p class="exs">${esc(X.m)} · ${esc(X.eq)}${e.r?` · 目標 ${esc(e.r)} 次`:''}${B&&k==='wr'?` · 最佳 1RM ${wD(B['1rm'])} ${U()}`:''}</p>
+ <p class="exs">${esc(X.m)} · ${esc(X.eq)}${e.r?` · 目標 ${esc(e.r)} 次`:''}${B&&k==='wr'?` · 最佳 1RM ${wD(B['1rm'])} ${U()}`:''}</p>
  ${k==='wr'?`<p class="dv" data-ev="${i}">${evTxt(e)}</p>`:''}
  ${e.nOpen||e.note?`<input class="note" data-note="${i}" value="${esc(e.note||'')}" placeholder="備註，例如座椅高度 4、握距" maxlength="120">`:''}
  <div class="ctl"><div class="step"><button data-a="setDn" data-i="${i}" aria-label="減少一組">−</button><b>${e.sets.length} 組</b><button data-a="addSet" data-i="${i}" aria-label="增加一組">＋</button></div>
@@ -1598,7 +1589,7 @@ function picker({title='新增動作',multi=true,onDone,browse=false}){let q='',
   const ql=q.trim().toLowerCase();let L=allEx().filter(x=>(mu==='全部'||(mu==='自訂'?x.id.startsWith('c-'):x.m===mu))&&(!ql||(x.name+x.m+x.eq+(x.al||'')).toLowerCase().includes(ql)));
   const groups=[];if(!ql&&mu==='全部'&&recent.length)groups.push(['最近使用',recent.map(ex)]);
   (mu==='全部'||mu==='自訂'?[...MUS,'其他']:[mu]).forEach(m=>{const g=L.filter(x=>(MUS.includes(x.m)?x.m:'其他')===m);if(g.length)groups.push([m,g])});
-  s.querySelector('#pl').innerHTML=groups.map(([g,xs])=>`<p class="mh">${esc(g)}</p><div class="grp">${xs.map(x=>{const ls=lastSets(x.id);return `<button class="row pkrow" data-id="${esc(x.id)}" aria-pressed="${sel.includes(x.id)}">${multi?`<span class="ckm">${ICON.check}</span>`:''}<span class="k">${esc(x.name)}<small>${esc(x.eq)}${ls?' · 上次 '+esc(sTxt(ls[ls.length-1],x.k)):''}</small></span>${mzThumb(x)}${multi?'':ICON.chev}</button>`}).join('')}</div>`).join('')
+  s.querySelector('#pl').innerHTML=groups.map(([g,xs])=>`<p class="mh">${esc(g)}</p><div class="grp">${xs.map(x=>{const ls=lastSets(x.id);return `<button class="row pkrow" data-id="${esc(x.id)}" aria-pressed="${sel.includes(x.id)}">${multi?`<span class="ckm">${ICON.check}</span>`:''}<span class="k">${esc(x.name)}<small>${esc(x.eq)}${ls?' · 上次 '+esc(sTxt(ls[ls.length-1],x.k)):''}</small></span>${multi?'':ICON.chev}</button>`}).join('')}</div>`).join('')
    +`<p class="mh">${L.length?'找不到？':'沒有符合的動作'}</p><div class="grp"><button class="row" data-new="1"><span class="k" style="color:var(--tintT)">＋ 建立自訂動作${ql?`「${esc(q.trim())}」`:''}</span></button></div>`;
   if(ok){ok.dataset.n=sel.length||'';ok.setAttribute('aria-label',sel.length?`新增 ${sel.length} 個`:'新增');ok.disabled=!sel.length}};
  draw();
