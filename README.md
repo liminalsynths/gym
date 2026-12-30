@@ -21,5 +21,3 @@
 
 用瀏覽器直接開啟 `index.html` 即可，資料存在瀏覽器的 localStorage。
 在 Claude 的 artifact 中開啟時，資料會同步到 Claude 帳號。
-
-人體線稿取自 [react-native-body-highlighter](https://github.com/HichamELBSI/react-native-body-highlighter)（MIT License），授權全文見 `index.html`。
