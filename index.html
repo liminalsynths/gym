@@ -222,6 +222,16 @@ box-shadow:inset 0 1px 0 light-dark(rgba(255,255,255,.9),rgba(255,255,255,.22)),
 .step button{width:44px;height:32px;font-size:20px}
 .step b{min-width:2.6em;text-align:center;font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
 .fin{width:100%;border:0;background:none;font-size:17px;padding:12px 16px;min-height:46px}
+/* 匯入課表 */
+.shr{display:flex;align-items:center;gap:4px}
+.shr .lnk svg{width:22px;height:22px;display:block}
+.shr .lnk[data-a=impTpl]{width:44px;height:44px;margin:-12px 0;display:grid;place-items:center}
+textarea.fin.imt{resize:none;min-height:150px;margin:0;display:block;font:15px/1.6 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif}
+.imr{width:100%;text-align:left}
+.imr .k{min-width:0}
+.imr .k small{display:block;font-size:13px;color:var(--ink2);line-height:1.35}
+.imr .k small.nw{color:var(--tintT)}
+.imr .v{white-space:nowrap;font-variant-numeric:tabular-nums}
 textarea.fin{min-height:160px;font:14px/1.4 ui-monospace,Menlo,monospace}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:0 0 12px;scrollbar-width:none}
 .chips button{flex:none;min-height:34px;padding:0 14px;border-radius:17px;background:var(--fill);font-size:15px;font-weight:500}
@@ -702,6 +712,8 @@ trash:'<svg viewBox="0 0 24 24" class="ic" style="stroke-width:2"><path d="M4 7h
  check:'<svg viewBox="0 0 24 24" class="ic" style="stroke-width:3"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
  grip:'<svg viewBox="0 0 24 24"><path d="M5 8h14M5 12h14M5 16h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
 dots:'<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="19" cy="12" r="2" fill="currentColor"/></svg>',
+ imp:'<svg viewBox="0 0 24 24" class="ic" style="stroke-width:2.2"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg>',
+ copy:'<svg viewBox="0 0 24 24" class="ic" style="stroke-width:2"><rect x="8.5" y="8.5" width="11" height="11" rx="2.5"/><path d="M15.5 5.5a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2"/></svg>',
  plus:'<svg viewBox="0 0 24 24" class="ic" style="stroke-width:2.6"><path d="M12 5v14M5 12h14"/></svg>',
  chev:'<svg viewBox="0 0 9 14" class="chev ic" style="stroke-width:2"><path d="M1.75 1.5L7.25 7l-5.5 5.5"/></svg>',
  search:'<svg viewBox="0 0 24 24" class="ic"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M20 20l-4.6-4.6"/></svg>',
@@ -1214,7 +1226,7 @@ function vTrain(){if(S.active&&!mini)return vActive();
    ${low.length?'':'<p class="cap" style="margin:8px 0 0;text-align:center">訓練後會標出各肌群的恢復度</p>'}<div class="rlist">${low.map(([m,p])=>`<div><b>${m}</b><span style="color:${rc(p)}">${p}%</span></div>`).join('')}</div></button>
  </div>
  ${protCard()}
- <h2 class="sh">我的課表<button class="lnk" data-a="newTpl">＋ 新課表</button></h2>
+ <h2 class="sh">我的課表<span class="shr"><button class="lnk" data-a="impTpl" aria-label="匯入課表">${ICON.imp}</button><button class="lnk" data-a="newTpl">＋ 新課表</button></span></h2>
  ${S.tpl.length?`<div class="tgrid">${S.tpl.map((t,i)=>`<div class="tcard"><button class="tmain" data-a="startTpl" data-i="${i}"><b>${esc(t.name)}</b><span>${t.items.map(x=>esc(ex(x.id).name)).join('、')}</span><em>${t.items.length} 個動作 · ${t.items.reduce((s,x)=>s+x.n,0)} 組　開始 ›</em></button><button class="more" data-a="tplMenu" data-i="${i}" aria-label="${esc(t.name)} 選項">${ICON.dots}</button></div>`).join('')}</div>`:'<p class="cap">還沒有課表。完成一次訓練後可以「存為課表」。</p>'}`}
 function vActive(){const A=S.active,best=prMap(S.w.filter(w=>w.id!==A.edit)).best;
  return `<div class="abar"><button class="ib" data-a="minimize" aria-label="縮小，回到首頁">${ICON.down}</button><div class="tmr ${A.pz?'pz':''}"><span class="clk" data-clock>${clock(elapsed(A)/1000)}</span><button data-a="pause" aria-label="${A.pz?'繼續計時':'暫停計時'}">${A.pz?ICON.play:ICON.pause}</button></div><span style="flex:1"></span><button class="btn sm" data-a="finish">${A.edit?'儲存':'完成'}</button></div>
@@ -1667,6 +1679,74 @@ function tplEdit(i){const t=i==null?{id:uid(),name:'',items:[]}:clone(S.tpl[i]);
  s.querySelector('.shb').onclick=e=>{const b=e.target.closest('[data-x]');if(!b)return;const j=+b.dataset.j,a=b.dataset.x;
   if(a==='add')picker({onDone:ids=>{ids.forEach(id=>t.items.push({id,n:3,r:isW(ex(id).k)?'8-12':''}));d()}});
   else if(a==='up'){t.items[j].n=Math.min(10,t.items[j].n+1);d()}else if(a==='dn'){t.items[j].n=Math.max(1,t.items[j].n-1);d()}else if(a==='rm'){t.items.splice(j,1);d()}}}
+/* ---------- 匯入課表：一行一個動作「名稱 | 組數 | 次數」，# 開頭是課表名稱 ---------- */
+function tplPrompt(){const L=[...LIB.map(x=>[x.name,x.m]),...S.custom.map(x=>[x.name,x.m])];
+ return `請幫我排健身課表，照下面的格式輸出，我要直接貼進健身 App。
+如果我有貼現成的課表，就直接轉成這個格式，不要改內容。
+
+我的條件（沒填的先問我）：
+- 目標：
+- 一週練幾天：
+- 每次多久：
+- 可用器材：
+- 受傷或不能做的動作：
+
+格式：
+# 課表名稱
+動作名稱 | 組數 | 次數
+
+範例：
+# 推日
+槓鈴臥推 | 4 | 6-10
+啞鈴側平舉 | 3 | 12-15
+
+# 腿日
+槓鈴深蹲 | 4 | 5-8
+棒式 | 3 |
+
+規則：
+1. 課表放在一個程式碼區塊裡，裡面不要寫說明或備註。
+2. 每個訓練日一個 # 標題，一行一個動作，照訓練順序排。
+3. 動作名稱從下面清單一字不差照抄。清單真的沒有才自己寫，並在最後多加一欄肌群，例如：動作名稱 | 3 | 8-12 | 背。肌群只能用：${MUS.join('、')}。
+4. 組數只寫一個 1 到 10 的數字，不含熱身組。
+5. 次數寫 10 或 8-12。計時和有氧動作次數留空。
+
+動作清單：
+${MUS.map(m=>{const a=[...new Set(L.filter(x=>x[1]===m).map(x=>x[0]))];return a.length?m+'：'+a.join('、'):''}).filter(Boolean).join('\n')}`}
+const nmKey=t=>String(t).toLowerCase().normalize('NFKC').replace(/[\s・·.,，、\-–—_/／()（）]/g,'');
+function nmFind(name){const all=[...LIB,...S.custom],one=t=>{const k=nmKey(t);if(!k)return null;
+  const a=all.find(x=>nmKey(x.name)===k);if(a)return a.id;
+  const g=Object.keys(GALI).find(n=>nmKey(n)===k);if(g)return GALI[g];
+  const h=LIB.filter(x=>x.al&&(nmKey(x.al)===k||x.al.split(' ').some(w=>/[\u4e00-\u9fff]/.test(w)&&nmKey(w)===k)||nmKey(x.al.replace(/\S*[\u4e00-\u9fff]\S*/g,''))===k));return h.length===1?h[0].id:null};
+ const m=name.match(/^(.*?)[(（](.+?)[)）]\s*$/);return one(name)||(m?one(m[1])||one(m[2]):null)}
+function tplParse(txt){const out=[],bad=[];let cur=null;
+ const rep=t=>{t=String(t||'').normalize('NFKC').replace(/\s*(?:[~–—−至到]|-)\s*/g,'-').replace(/(下|次|reps?|\s)/gi,'');return /^\d{1,3}(-\d{1,3})?$/.test(t)?t:''};
+ const time=t=>/秒|分|sec|min|\ds\b/i.test(t||'');
+ for(const raw of String(txt).split(/\r?\n/)){let l=raw.replace(/\*\*|`/g,'').trim();if(!l||/^[-=|:\s]+$/.test(l)||/^(text|markdown|md|plaintext)$/i.test(l))continue;
+  const h=l.match(/^[#＃]+\s*(.+)$/);if(h){cur={name:h[1].trim().slice(0,40),items:[]};out.push(cur);continue}
+  if(/^[|｜]/.test(l))l=l.replace(/^[|｜]|[|｜]$/g,'');l=l.replace(/^\s*(?:[-*•‧]|\d{1,2}[.)、])\s*/,'').trim();
+  let n,st,r,m='';
+  if(/[|｜]/.test(l)){const c=l.split(/[|｜]/).map(x=>x.trim());if(/^(動作|名稱|動作名稱|exercise)$/i.test(c[0]))continue;[n,st,r,m='']=c}
+  else{const q=l.match(/^(.+?)[\s:：,，]*(\d{1,2})\s*(?:組|sets?)?\s*(?:[x×X*✕]|組|sets?)\s*(?:[x×X*✕]\s*)?(\d{1,3}(?:\s*[-~–—至到]\s*\d{1,3})?)?\s*(下|次|reps?|秒|分鐘?|s|sec|min)?$/i);if(q){n=q[1].trim();st=q[2];r=(q[3]||'')+(q[4]||'')}}
+  const k=parseInt(String(st||'').normalize('NFKC'),10);
+  if(!n||!(k>0)){bad.push(raw.trim());continue}
+  if(!cur){cur={name:'匯入課表',items:[]};out.push(cur)}
+  cur.items.push({raw:n.slice(0,40),n:Math.min(10,k),r:rep(r),m:MUS.includes(m)?m:'',dur:time(r)})}
+ return {tpl:out.filter(t=>t.items.length),bad}}
+function tplImport(){let P={tpl:[],bad:[]};const fix={};
+ const idOf=x=>fix[nmKey(x.raw)]||nmFind(x.raw);
+ const s=sheet({title:'匯入課表',right:'匯入',onOk:()=>{if(!P.tpl.length){toast('先貼上課表');s.querySelector('#imt').focus();return false}
+   const o={t:S.tpl.slice(),c:S.custom.slice()},made={};
+   const mk=x=>{const id=idOf(x),k=nmKey(x.raw);if(id)return id;if(made[k])return made[k];
+    const eq=EQ.find(e=>e!=='其他'&&e!=='有氧'&&x.raw.replace(/\s/g,'').includes(e))||(x.m==='有氧'?'有氧':'其他'),c={id:'c-'+uid(),name:x.raw,m:x.m||'其他',eq,k:x.m==='有氧'?'car':x.dur?'dur':'wr'};S.custom.push(c);return made[k]=c.id};
+   const add=P.tpl.map(t=>({id:uid(),name:t.name,items:t.items.map(x=>{const id=mk(x);return {id,n:x.n,r:isW(ex(id).k)?x.r:''}})}));
+   S.tpl=[...S.tpl,...add];saveMeta();render();toast(`已匯入 ${add.length} 個課表`,()=>{const a=new Set(add.map(t=>t.id)),b=new Set(Object.values(made));S.tpl=S.tpl.filter(t=>!a.has(t.id));if(!S.w.concat(S.active||[]).some(w=>w.ex.some(e=>b.has(e.id))))S.custom=S.custom.filter(c=>!b.has(c.id));saveMeta();render()})},
+  body:`<button class="btn soft" data-x="cp" style="margin-top:0">${ICON.copy}複製 AI 指令</button><p class="mh">貼上課表</p><div class="grp"><textarea class="fin imt" id="imt" placeholder="# 推日&#10;槓鈴臥推 | 4 | 6-10&#10;啞鈴側平舉 | 3 | 12-15" aria-label="貼上課表" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea></div><div id="imp"></div>`});
+ const d=()=>{s.querySelector('#imp').innerHTML=P.tpl.map((t,a)=>`<p class="mh">${esc(t.name)}</p><div class="grp">${t.items.map((x,j)=>{const id=idOf(x),X=id&&ex(id);return `<button class="row imr" data-x="fx" data-t="${a}" data-j="${j}"><span class="k">${esc(X?X.name:x.raw)}${X?(nmKey(X.name)!==nmKey(x.raw)?`<small>原文：${esc(x.raw)}</small>`:''):`<small class="nw">新動作${x.m?' · '+x.m:''}</small>`}</span><span class="v">${x.n} 組${x.r&&(!X||isW(X.k))?' × '+esc(x.r):''}</span>${ICON.chev}</button>`}).join('')}</div>`).join('')+(P.bad.length?`<p class="mh">略過 ${P.bad.length} 行</p><div class="grp">${P.bad.slice(0,8).map(l=>`<div class="row"><span class="k" style="color:var(--ink2);overflow-wrap:anywhere">${esc(l.slice(0,60))}</span></div>`).join('')}</div>`:'')};
+ s.querySelector('#imt').oninput=e=>{P=tplParse(e.target.value);d()};
+ s.querySelector('.shb').onclick=e=>{const b=e.target.closest('[data-x]');if(!b)return;
+  if(b.dataset.x==='cp'){const t=tplPrompt();try{navigator.clipboard.writeText(t).then(()=>toast('已複製，貼給 AI'),()=>showText(t))}catch(_){showText(t)}}
+  else{const x=P.tpl[+b.dataset.t].items[+b.dataset.j];picker({title:'改選動作',multi:false,onDone:r=>{const id=Array.isArray(r)?r[0]:r;if(id){fix[nmKey(x.raw)]=id;d()}}})}}}
 function plates(){const kg=U()==='kg',bars=kg?[20,15,10]:[45,35,15],PL=kg?[25,20,15,10,5,2.5,1.25]:[45,35,25,10,5,2.5];
  const COL={25:'#d81f2a',20:'#1d5fc4',15:'#f0c22e',10:'#2e9d4a',5:'#f2f2f2',2.5:'#2a2a2a',1.25:'#b9b9bd',45:'#2c2c2e',35:'#3a3a3c'};
  let bar=bars[0],tg=kg?100:225;
@@ -1773,6 +1853,7 @@ document.addEventListener('click',e=>{unlock();
   if(c&&k!=='car')rest={end:Date.now()+S.set.rest*1000,total:S.set.rest,i,u:A.ex[i].u=A.ex[i].u||uid()};saveAct();
   if(c){e2.u=e2.u||uid();PROMO=e2.u}if(PROMO&&FO&&FO.up)applyPromo();else render();if(miss)toast(`${miss} 組還沒填次數`);break}
  case 'newTpl':tplEdit(null);break;
+ case 'impTpl':tplImport();break;
  case 'tplMenu':{const t=S.tpl[i];acts(t.name,[{t:'開始訓練',fn:()=>tplStart(t)},{t:'編輯課表',fn:()=>tplEdit(i)},...(i>0?[{t:'往前移',fn:()=>{S.tpl.splice(i-1,0,S.tpl.splice(i,1)[0]);saveMeta();render()}}]:[]),...(i<S.tpl.length-1?[{t:'往後移',fn:()=>{S.tpl.splice(i+1,0,S.tpl.splice(i,1)[0]);saveMeta();render()}}]:[]),{t:'複製課表',fn:()=>{S.tpl.splice(i+1,0,{...clone(t),id:uid(),name:t.name+' 副本'});saveMeta();render()}},{t:'刪除課表',red:true,fn:()=>{const old=S.tpl.slice();S.tpl.splice(i,1);saveMeta();render();toast('已刪除課表',()=>{S.tpl=old;saveMeta();render()})}}]);break}
  case 'detail':detail(b.dataset.id);break;
  case 'repeat':{const w=S.w.find(x=>x.id===b.dataset.id);if(w)repeat(w);break}
@@ -1810,9 +1891,9 @@ document.addEventListener('click',e=>{unlock();
  case 'exTxt':txtSheet();break;
  case 'recov':recSheet();break;
  case 'lib':picker({title:'動作庫',multi:false,browse:true});break;
- case 'tpls':{const s=sheet({title:'課表',left:'完成',body:'<div class="grp" id="tl"></div><button class="btn soft" data-x="new">新課表</button>',onClose:render});
+ case 'tpls':{const s=sheet({title:'課表',left:'完成',body:'<div class="grp" id="tl"></div><button class="btn soft" data-x="new">新課表</button><button class="btn soft" data-x="imp">匯入課表</button>',onClose:render});
   const d=()=>{s.querySelector('#tl').innerHTML=S.tpl.map((t,k)=>`<div class="row tplr"><button class="trow" data-x="ed" data-k="${k}"><span class="k">${esc(t.name)}<small>${t.items.length} 個動作</small></span>${ICON.chev}</button><button class="tdel" data-x="rm" data-k="${k}" aria-label="刪除 ${esc(t.name)}">${ICON.trash}</button></div>`).join('')||'<div class="row"><span class="k" style="color:var(--ink2)">沒有課表</span></div>'};d();
-  s.querySelector('.shb').onclick=e=>{const x=e.target.closest('[data-x]');if(!x)return;const k=+x.dataset.k;if(x.dataset.x==='new')tplEdit(null);else if(x.dataset.x==='ed')tplEdit(k);else{const old=S.tpl.slice();S.tpl.splice(k,1);saveMeta();d();toast('已刪除課表',()=>{S.tpl=old;saveMeta();d();render()})}};
+  s.querySelector('.shb').onclick=e=>{const x=e.target.closest('[data-x]');if(!x)return;const k=+x.dataset.k;if(x.dataset.x==='new')tplEdit(null);else if(x.dataset.x==='imp')tplImport();else if(x.dataset.x==='ed')tplEdit(k);else{const old=S.tpl.slice();S.tpl.splice(k,1);saveMeta();d();toast('已刪除課表',()=>{S.tpl=old;saveMeta();d();render()})}};
   const obs=new MutationObserver(()=>{if(!document.body.contains(s)){obs.disconnect();return}d()});obs.observe(document.body,{childList:true});break}
  case 'plates':plates();break;
  case 'unit':S.set.unit=b.dataset.v;saveMeta();render();break;
