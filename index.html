@@ -381,6 +381,15 @@ textarea.fin{min-height:160px;font:14px/1.4 ui-monospace,Menlo,monospace}
 .fc b{display:block;font-size:64px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-1.5px;margin:2px 0}
 .fc em{display:block;font-style:normal;font-size:14px;color:var(--ink2);margin-top:2px;font-variant-numeric:tabular-nums}
 .fring.rest .fc small{color:var(--tintT)}.fring.work .fc small,.fring.done .fc small{color:var(--green)}
+/* 做完後的下一個動作列 */
+.fnext{flex:none;display:flex;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding:2px 16px 14px}
+.fnext[hidden]{display:none}.fnext::-webkit-scrollbar{display:none}
+.fnext button{flex:none;min-height:52px;padding:6px 16px;border-radius:16px;background:var(--fill);font-size:16px;font-weight:600;line-height:1.25;text-align:left;white-space:nowrap}
+.fnext button:first-child:not(.ad){background:var(--tintS);color:var(--tintT)}
+.fnext small{display:block;font-size:12px;font-weight:500;color:var(--ink2)}
+.fnext button:active{transform:scale(.96)}
+.fnext .ad{width:52px;padding:0;display:grid;place-items:center;color:var(--tintT)}.fnext .ad svg{width:20px;height:20px}
+.pill .pb.nx{background:var(--tint);color:#fff}.pill .pb:has(.chev){display:grid;place-items:center;padding:0}.pill .pb .chev{width:9px!important;height:15px!important;margin:0!important;color:#fff!important;translate:1px 0}
 .ftop .fpk{color:var(--tintT)}.ftop .fpk svg{width:22px;height:22px}
 .fctl{flex:none;display:flex;gap:10px;justify-content:center;padding:10px 16px 14px;flex-wrap:wrap;align-items:center;gap:28px;min-height:104px;box-sizing:border-box}
 .fbtn{min-height:50px;min-width:72px;padding:0 18px;border-radius:25px;background:var(--fill);font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
@@ -1520,8 +1529,10 @@ addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(['train','h
 const SKIP='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6.5v11l8-5.5z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M18 6.5v11" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>';
 function floatBar(){const f=$('#float');
  if(rest){const left=(rest.end-Date.now())/1000,p=Math.max(0,left/rest.total),c=2*Math.PI*13;
-  if(left<=0){f.innerHTML=`<div class="pill end"><div class="k"><small>休息結束</small><b>開始下一組</b></div><button class="pb" data-a="restSkip" style="background:rgba(255,255,255,.25)" aria-label="知道了">${ICON.check}</button></div>`;return}
-  f.innerHTML=`<div class="pill" role="timer" aria-label="組間休息" ${S.active?'data-a="restOpen" style="cursor:pointer"':''}><svg class="rr" viewBox="0 0 34 34" style="transform:rotate(-90deg)"><circle cx="17" cy="17" r="13" fill="none" stroke="var(--tintS)" stroke-width="4"/><circle cx="17" cy="17" r="13" fill="none" stroke="var(--tint)" stroke-width="4" stroke-linecap="round" stroke-dasharray="${c*p} ${c}"/></svg><div class="k" ${S.active?'role="button" tabindex="0" aria-label="打開做組卡"':''}><small>組間休息</small><b data-rest>${clock(left)}</b></div><button class="pb" data-a="restAdd" data-v="-15">−15</button><button class="pb" data-a="restAdd" data-v="15">+15</button><button class="pb" data-a="restSkip" aria-label="略過休息">${SKIP}</button></div>`;return}
+  const nx=restNext(),go=nx&&nx.length;
+  if(left<=0&&go){f.innerHTML=`<div class="pill end"><div class="k"><small>休息結束</small><b>下一個：${esc(ex(S.active.ex[nx[0]].id).name)}</b></div><button class="pb" data-a="restPick" style="background:rgba(255,255,255,.25)" aria-label="選擇下一個動作">${ICON.chev}</button></div>`;return}
+  if(left<=0){f.innerHTML=`<div class="pill end"><div class="k"><small>休息結束</small><b>${nx?'全部完成':'開始下一組'}</b></div><button class="pb" data-a="restSkip" style="background:rgba(255,255,255,.25)" aria-label="知道了">${ICON.check}</button></div>`;return}
+  f.innerHTML=`<div class="pill" role="timer" aria-label="組間休息" ${S.active?'data-a="restOpen" style="cursor:pointer"':''}><svg class="rr" viewBox="0 0 34 34" style="transform:rotate(-90deg)"><circle cx="17" cy="17" r="13" fill="none" stroke="var(--tintS)" stroke-width="4"/><circle cx="17" cy="17" r="13" fill="none" stroke="var(--tint)" stroke-width="4" stroke-linecap="round" stroke-dasharray="${c*p} ${c}"/></svg><div class="k" ${S.active?'role="button" tabindex="0" aria-label="打開做組卡"':''}><small>組間休息</small><b data-rest>${clock(left)}</b></div><button class="pb" data-a="restAdd" data-v="-15">−15</button><button class="pb" data-a="restAdd" data-v="15">+15</button>${go?`<button class="pb nx" data-a="restPick" aria-label="選擇下一個動作">${ICON.chev}</button>`:`<button class="pb" data-a="restSkip" aria-label="略過休息">${SKIP}</button>`}</div>`;return}
  if(S.active&&(tab!=='train'||mini)){f.innerHTML=`<button class="pill" data-a="goTrain"><div class="k"><small>${S.active.edit?'編輯中':S.active.pz?'已暫停':'訓練進行中'}</small><b>${esc(S.active.name)} · <span data-clock>${clock(elapsed(S.active)/1000)}</span></b></div>${ICON.chev}</button>`;return}
  if(tab==='train'&&!S.active){const past=SEL<dkey(Date.now());f.innerHTML=`<div class="cta"><button class="btn g2" data-a="startEmpty"><span class="bl">${past?'補記空白訓練':'空白訓練'}</span></button>${S.w.length?`<button class="btn" data-a="loadPrev"><span class="bl">${past?'補記：載入紀錄':'載入上次紀錄'}</span></button>`:`<button class="btn" data-a="tplPick"><span class="bl">從課表開始</span></button>`}</div>`;return}
  f.innerHTML=''}
@@ -1752,7 +1763,7 @@ document.addEventListener('click',e=>{unlock();
  case 'setDn':{const e2=A.ex[i];if(!e2.sets.length)break;const old=clone(e2.sets);let k=-1;for(let x=e2.sets.length-1;x>=0;x--)if(!e2.sets[x].done){k=x;break}if(k<0)k=e2.sets.length-1;e2.sets.splice(k,1);saveAct();render();toast('已減少一組',()=>{e2.sets=old;saveAct();render()});break}
  case 'sug':{const e2=A.ex[i],g=suggest(e2);if(!g)break;let c=0;e2.sets.forEach(s=>{if(!s.done&&s.t!=='w'){s.a=g.a;s.b=g.b;c++}});saveAct();render();toast(c?g.why:'沒有未完成的正式組');break}
  case 'allDone':{const e2=A.ex[i],k=ex(e2.id).k;let c=0,miss=0;e2.sets.forEach((s,j)=>{if(s.done)return;const p=prevOf(e2.id,j);if(s.a===''&&p)s.a=p.a;if(s.b===''&&p)s.b=p.b;if(s.b===''||s.b==null||(k==='car'&&!+s.a)){miss++;return}if(s.a==='')s.a=0;s.done=true;c++});
-  if(c&&k!=='car')rest={end:Date.now()+S.set.rest*1000,total:S.set.rest,i};saveAct();
+  if(c&&k!=='car')rest={end:Date.now()+S.set.rest*1000,total:S.set.rest,i,u:A.ex[i].u=A.ex[i].u||uid()};saveAct();
   if(c){e2.u=e2.u||uid();PROMO=e2.u}if(PROMO&&FO&&FO.up)applyPromo();else render();if(miss)toast(`${miss} 組還沒填次數`);break}
  case 'newTpl':tplEdit(null);break;
  case 'tplMenu':{const t=S.tpl[i];acts(t.name,[{t:'開始訓練',fn:()=>tplStart(t)},{t:'編輯課表',fn:()=>tplEdit(i)},...(i>0?[{t:'往前移',fn:()=>{S.tpl.splice(i-1,0,S.tpl.splice(i,1)[0]);saveMeta();render()}}]:[]),...(i<S.tpl.length-1?[{t:'往後移',fn:()=>{S.tpl.splice(i+1,0,S.tpl.splice(i,1)[0]);saveMeta();render()}}]:[]),{t:'複製課表',fn:()=>{S.tpl.splice(i+1,0,{...clone(t),id:uid(),name:t.name+' 副本'});saveMeta();render()}},{t:'刪除課表',red:true,fn:()=>{const old=S.tpl.slice();S.tpl.splice(i,1);saveMeta();render();toast('已刪除課表',()=>{S.tpl=old;saveMeta();render()})}}]);break}
@@ -1768,7 +1779,7 @@ document.addEventListener('click',e=>{unlock();
  case 'check':{const e2=A.ex[i],s=e2.sets[j],k=ex(e2.id).k,p=prevOf(e2.id,j);
   if(!s.done){if(s.a===''&&p)s.a=p.a;if(s.b===''&&p)s.b=p.b;
    if(s.b===''||s.b==null||(k==='car'&&(s.a===''||!+s.a))){const r=(FO&&!FO.closing&&FO.el.querySelector('#fr'+i+'-'+j))||$('#r'+i+'-'+j);r.classList.remove('shake');void r.offsetWidth;r.classList.add('shake');const inp=r.querySelector(s.b===''?'[data-f=b]':'[data-f=a]');inp&&inp.focus();return}
-   if(s.a==='')s.a=0;s.done=true;if(k!=='car'){rest={end:Date.now()+S.set.rest*1000,total:S.set.rest,i}}}
+   if(s.a==='')s.a=0;s.done=true;if(k!=='car'){rest={end:Date.now()+S.set.rest*1000,total:S.set.rest,i,u:A.ex[i].u=A.ex[i].u||uid()}}}
   else s.done=false;
   let ni=i;
   if(s.done){e2.u=e2.u||uid();PROMO=e2.u}saveAct();if(PROMO&&FO&&FO.up){applyPromo();ni=A.ex.indexOf(e2)}else render();
@@ -1780,6 +1791,7 @@ document.addEventListener('click',e=>{unlock();
  case 'exMenu':{const e2=A.ex[i],X=ex(e2.id);acts(X.name,[{t:'查看歷史紀錄',fn:()=>exHist(e2.id,'hist')},{t:e2.note||e2.nOpen?'編輯備註':'新增備註',fn:()=>{e2.nOpen=true;saveAct();render();setTimeout(()=>{const n=document.querySelector(`[data-note="${i}"]`);n&&n.focus()},30)}},{t:'更換動作',fn:()=>picker({title:'更換動作',multi:false,onDone:([id])=>{e2.id=id;e2.r=isW(ex(id).k)?e2.r:'';e2.sets.forEach(s=>{if(!s.done){s.a='';s.b=''}});saveAct();render()}})},...(i>0?[{t:'上移',fn:()=>{mvEx(i,i-1);saveAct();render()}}]:[]),...(i<A.ex.length-1?[{t:'下移',fn:()=>{mvEx(i,i+1);saveAct();render()}}]:[]),{t:'移除動作',red:true,fn:()=>{const old=A.ex[i];A.ex.splice(i,1);if(rest&&rest.i>=0)rest.i=rest.i===i?-1:rest.i>i?rest.i-1:rest.i;saveAct();render();toast(`已移除 ${X.name}`,()=>{S.active.ex.splice(i,0,old);saveAct();render()})}}]);break}
  case 'exHist':exHist(b.dataset.id);break;
  case 'restAdd':if(rest){rest.end+=+b.dataset.v*1000;rest.total=Math.max(rest.total,(rest.end-Date.now())/1000);if(rest.end<=Date.now())rest=null;floatBar()}break;
+ case 'restPick':{const n=restI();if(n>=0)foPick(n);break}
  case 'restSkip':rest=null;floatBar();break;
  case 'pickProg':{const used=new Set(DW().flatMap(w=>w.ex.map(e=>e.id)));picker({title:'選擇動作',multi:false,onDone:([id])=>{P.eid=id;P.m=0;if(!used.has(id))toast('這個動作還沒有紀錄');render()}});break}
  case 'met':P.m=i;render();break;
@@ -1845,7 +1857,7 @@ function promoData(){const A=S.active,u=PROMO;PROMO=null;if(!A||!u)return;const 
 function applyPromo(){promoData();render();if(FO&&!FO.closing){FO.mode='';foRender(true)}}
 function openFocus(i,j){const A=S.active;if(!A||!A.ex[i])return;
  const fresh=!FO;if(fresh){const el=document.createElement('div');el.id='focus';
-  el.innerHTML=`<div class="fsc"></div><div class="fo" role="dialog" aria-modal="true" aria-label="做組卡"><div class="fhd"></div><div class="fring"></div><div class="fctl"></div><div class="flist"></div></div>`;
+  el.innerHTML=`<div class="fsc"></div><div class="fo" role="dialog" aria-modal="true" aria-label="做組卡"><div class="fhd"></div><div class="fring"></div><div class="fctl"></div><div class="fnext" role="group" aria-label="下一個動作" hidden></div><div class="flist"></div></div>`;
   document.body.append(el);document.body.style.overflow='hidden';FO={el,i,j:null,t0:Date.now(),rEnd:0,mode:'',sec:-1,dc:-1};foWire(el)}
  if(FO.i!==i)FO.t0=rest?FO.t0:Date.now();FO.i=i;FO.j=j==null?null:j;FO.dc=-1;foRender(true);
  if(fresh){requestAnimationFrame(()=>requestAnimationFrame(()=>FO&&FO.el.classList.add('on')));foLoop();const f=FO;setTimeout(()=>{if(FO===f&&!f.closing){f.up=true;applyPromo()}},560)}else if(FO.up)applyPromo()}
@@ -1862,15 +1874,23 @@ function foRender(keep){if(!FO||FO.closing)return;const A=S.active;if(!A||!A.ex[
   ${sg?`<button class="sug" data-a="sug" data-i="${i}" aria-label="套用建議：${esc(sg.why)}">建議 ${wD(sg.a)} × ${sg.b}</button>`:'<span></span>'}
   <button class="ck all ${all?'on':''}" data-a="allDone" data-i="${i}" aria-label="這個動作全部完成"><span>${ICON.dcheck}</span></button></div>
   ${sRows(e,i,foPrI(e),'fr',cur)}</div>`;
- L.scrollTop=st;FO.mode='';foTick();
+ foNext(all);L.scrollTop=all?0:st;FO.mode='';foTick();
  if(!keep&&cur>=0){const r=L.querySelector('#fr'+i+'-'+cur);if(r){const a=r.getBoundingClientRect(),b=L.getBoundingClientRect();if(a.top<b.top||a.bottom>b.bottom)L.scrollTop+=a.top-b.top-b.height/3}}}
 /* 還沒做完的其他動作：排在後面的優先，再輪到前面跳過的 */
-const foTodo=()=>{const A=S.active,n=A.ex.map((_,x)=>x).filter(x=>x!==FO.i&&A.ex[x].sets.some(s=>!s.done));return [...n.filter(x=>x>FO.i),...n.filter(x=>x<FO.i)]};
+const foTodo=(i=FO.i)=>{const A=S.active,n=A.ex.map((_,x)=>x).filter(x=>x!==i&&A.ex[x].sets.some(s=>!s.done));return [...n.filter(x=>x>i),...n.filter(x=>x<i)]};
+/* 正在休息的是哪個動作（排序會變，用固定代號找） */
+const restI=()=>{const A=S.active;if(!rest||!A)return -1;const k=rest.u?A.ex.findIndex(e=>e.u===rest.u):-1;return k>=0?k:A.ex[rest.i]?rest.i:-1};
+/* 休息中的動作已全部做完 → 剩下的動作；否則 null */
+const restNext=()=>{const i=restI();if(i<0||S.active.edit)return null;const e=S.active.ex[i];return e.sets.length&&e.sets.every(x=>x.done)?foTodo(i):null};
+const foGo=(x,id)=>{const c=S.active,n=c?(c.ex[x]&&c.ex[x].id===id?x:c.ex.findIndex(q=>q.id===id)):-1;if(n>=0)openFocus(n)};
+const foAdd=()=>picker({title:'下一個動作',multi:false,onDone:([id])=>{const c=S.active;if(!c)return;const p=lastSets(id,c.edit);
+   c.ex.push({id,note:'',sets:blankSets(id,p?Math.min(p.length,6):3,p?p.slice(0,6).map(s=>s.t):null)});saveAct();render();openFocus(c.ex.length-1)}});
 /* 做完一個動作後，跳出選單選下一個要做的 */
-function foPick(){const A=S.active;if(!A||!FO)return;
- acts(FO.cur>=0?'要換做哪個動作？':'下一個要做哪個動作？',[...foTodo().map(x=>{const e=A.ex[x],d=e.sets.filter(s=>s.done).length;return {t:ex(e.id).name+(d?`（已做 ${d}/${e.sets.length} 組）`:`（${e.sets.length} 組）`),fn:()=>{const c=S.active,n=c?(c.ex[x]&&c.ex[x].id===e.id?x:c.ex.findIndex(q=>q.id===e.id)):-1;if(n>=0)openFocus(n)}}}),
-  {t:'＋ 加入其他動作',fn:()=>picker({title:'下一個動作',multi:false,onDone:([id])=>{const c=S.active;if(!c)return;const p=lastSets(id,c.edit);
-   c.ex.push({id,note:'',sets:blankSets(id,p?Math.min(p.length,6):3,p?p.slice(0,6).map(s=>s.t):null)});saveAct();render();openFocus(c.ex.length-1)}})}])}
+function foPick(i=FO?FO.i:-1){const A=S.active;if(!A||!A.ex[i])return;
+ acts(A.ex[i].sets.some(x=>!x.done)?'要換做哪個動作？':'下一個要做哪個動作？',[...foTodo(i).map(x=>{const e=A.ex[x],d=e.sets.filter(s=>s.done).length;return {t:ex(e.id).name+(d?`（已做 ${d}/${e.sets.length} 組）`:`（${e.sets.length} 組）`),fn:()=>foGo(x,e.id)}}),{t:'＋ 加入其他動作',fn:foAdd}])}
+/* 這個動作全部做完：直接列出剩下的動作 */
+function foNext(all){const n=FO.el.querySelector('.fnext'),A=S.active,h=all&&!A.edit?`${foTodo().map(x=>{const e=A.ex[x],d=e.sets.filter(s=>s.done).length;return `<button data-fo="go" data-x="${x}" data-id="${esc(e.id)}">${esc(ex(e.id).name)}<small>${d?d+'/':''}${e.sets.length} 組</small></button>`}).join('')}<button class="ad" data-fo="add" aria-label="加入其他動作">${ICON.plus}</button>`:'';
+ if(n.innerHTML!==h){const o=!n.innerHTML;n.innerHTML=h;n.hidden=!h;if(o&&h)n.scrollLeft=0}}
 const FR=96,FC=2*Math.PI*FR;
 function foTick(){if(!FO||FO.closing)return;const A=S.active;if(!A||!A.ex[FO.i])return;const e=A.ex[FO.i],now=Date.now(),ring=FO.el.querySelector('.fring'),ctl=FO.el.querySelector('.fctl');
  const left=rest?(rest.end-now)/1000:0,cur=FO.cur;
@@ -1897,7 +1917,7 @@ function foLoop(){if(!FO||FO.closing)return;foTick();FO.raf=requestAnimationFram
 function foWire(el){const o=el.querySelector('.fo');
  el.querySelector('.fsc').onclick=closeFocus;
  el.addEventListener('click',e=>{const b=e.target.closest('[data-fo]');if(!b||!FO)return;const A=S.active,v=b.dataset.fo;
-  if(v==='start'){if(FO.cur>=0){FO.go=FO.i+'-'+FO.cur;FO.t0=Date.now();if(rest){rest=null;floatBar()}FO.mode='';foTick()}}else if(v==='close')closeFocus();else if(v==='pick')foPick();else if(v==='prev'&&FO.i>0)openFocus(FO.i-1);else if(v==='next'&&A&&FO.i<A.ex.length-1)openFocus(FO.i+1)});
+  if(v==='start'){if(FO.cur>=0){FO.go=FO.i+'-'+FO.cur;FO.t0=Date.now();if(rest){rest=null;floatBar()}FO.mode='';foTick()}}else if(v==='close')closeFocus();else if(v==='pick')foPick();else if(v==='go')foGo(+b.dataset.x,b.dataset.id);else if(v==='add')foAdd();else if(v==='prev'&&FO.i>0)openFocus(FO.i-1);else if(v==='next'&&A&&FO.i<A.ex.length-1)openFocus(FO.i+1)});
  /* 往下拉收起：拖曳標題區或計時圓環；清單捲到最上面時也可往下拉 */
  let d=null;const L=()=>el.querySelector('.flist');
  el.addEventListener('pointerdown',e=>{if(!FO||FO.closing||e.button>0)return;const z=e.target.closest('.fhd,.fring,.flist');if(!z||e.target.closest('button,input,a'))return;
