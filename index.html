@@ -926,7 +926,14 @@ const GALI={'滑輪下拉':'lpd','高位下拉':'lpd','單臂滑輪側平舉':'c
 const guideOf=X=>GD[X.id]||(()=>{const n=X.name.replace(/\s/g,''),m=LIB.find(x=>x.name.replace(/\s/g,'')===n);return m?GD[m.id]:GD[GALI[n]]})();
 const LIBM=new Map(LIB.map(x=>[x.id,x]));
 const ex=id=>LIBM.get(id)||S.custom.find(x=>x.id===id)||{id,name:'未知動作',m:'其他',eq:'',k:'wr'};
-const allEx=()=>{const cn=new Set(S.custom.map(c=>c.name.replace(/\s/g,'')));return [...LIB.filter(x=>!cn.has(x.name.replace(/\s/g,''))),...S.custom]};
+const nmK=t=>t.replace(/\s/g,'').toLowerCase(),LIBN=new Map(LIB.map(x=>[nmK(x.name),x]));
+/* 自訂動作跟內建同名、記錄方式也相同時，視為同一個動作 */
+const sameLib=c=>{const m=LIBN.get(nmK(c.name));return m&&m.k===c.k?m.id:null};
+const ownEx=()=>S.custom.filter(c=>!sameLib(c));
+const allEx=()=>{const own=ownEx(),cn=new Set(own.map(c=>nmK(c.name)));return [...LIB.filter(x=>!cn.has(nmK(x.name))),...own]};
+/* 把紀錄、課表、進行中訓練裡的同名自訂動作指到內建那個；只換動作代號，組數重量不動 */
+function uni(){const M=new Map();S.custom.forEach(c=>{const t=sameLib(c);if(t)M.set(c.id,t)});if(!M.size)return;
+ const f=x=>{if(x&&M.has(x.id))x.id=M.get(x.id)};S.w.forEach(w=>w.ex.forEach(f));S.tpl.forEach(t=>t.items.forEach(f));if(S.active)S.active.ex.forEach(f)}
 
 /* ---------- state ---------- */
 const DEF_T=[{id:'t-push',name:'推：胸・肩・三頭',items:[['bp',4,'6-10'],['ohp',3,'6-10'],['idb',3,'8-12'],['lr',3,'12-15'],['tpd',3,'10-15']]},{id:'t-pull',name:'拉：背・二頭',items:[['dl',3,'3-6'],['pull',3,'6-12'],['row',3,'8-12'],['fp',3,'12-15'],['dbc',3,'10-12']]},{id:'t-legs',name:'腿',items:[['sq',4,'5-8'],['rdl',3,'8-10'],['lp',3,'10-15'],['lc',3,'10-15'],['cr',4,'12-20']]},{id:'t-full',name:'全身入門',items:[['sq',3,'8-10'],['bp',3,'8-10'],['row',3,'8-10'],['ohp',2,'8-10'],['plank',3,'']]}].map(t=>({...t,items:t.items.map(([id,n,r])=>({id,n,r}))}));
@@ -1003,13 +1010,13 @@ function seedOnce(){if(!owner||!BF.w.length||(S.seeded||[]).includes(BF.id))retu
   const cnt={};exs.forEach(e=>{const g=ex(e.id).m;cnt[g]=(cnt[g]||0)+e.sets.length});
   const w={id,name:Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,2).map(x=>x[0]).join('・')+' 訓練',start:st,end:st+50*6e4,pms:0,note:'從 BURN FIT 匯入，開始時間未知，以 18:00 記錄',ex:exs};
   S.w.push(w);added.push(w)});
- S.w.sort((a,b)=>b.start-a.start);S.seeded=[...(S.seeded||[]),BF.id];saveMeta();added.forEach(saveW);render();if(added.length)toast(`已加入你的 ${added.length} 次訓練紀錄`)}
+ uni();S.w.sort((a,b)=>b.start-a.start);S.seeded=[...(S.seeded||[]),BF.id];saveMeta();added.forEach(saveW);render();if(added.length)toast(`已加入你的 ${added.length} 次訓練紀錄`)}
 
 /* ---------- storage: Claude account (private per person), browser cache as fallback ---------- */
 let db=null,me=null,dl=null;
 const LS='fitlog.v1';
 const lsSave=()=>{try{localStorage.setItem(LS,JSON.stringify({...S,active:S.active}))}catch(e){}};
-const lsLoad=()=>{try{const x=JSON.parse(localStorage.getItem(LS)||'null');if(x&&typeof x==='object'){S={...S,...x,set:{...S.set,...(x.set||{})}}}}catch(e){}};
+const lsLoad=()=>{try{const x=JSON.parse(localStorage.getItem(LS)||'null');if(x&&typeof x==='object'){S={...S,...x,set:{...S.set,...(x.set||{})}};uni()}}catch(e){}};
 const pend=new Map(),busy=new Set(),tries=new Map();let ft=0;
 function put(k,v){pend.set(k,v);lsSave();clearTimeout(ft);ft=setTimeout(flush,450)}
 async function flush(){if(!db||!me)return;
@@ -1033,7 +1040,7 @@ function apply(snap){const before=JSON.stringify(S);let meta=null,act,hasA=false
  for(const w of S.w)if(dirty('w-'+w.id))m.set(w.id,w);
  for(const [k,v] of pend)if(k.startsWith('w-')&&v===null)m.delete(k.slice(2));
  S.w=[...m.values()].sort((a,b)=>b.start-a.start);
- lsSave();if(JSON.stringify(S)!==before)render()}
+ uni();lsSave();if(JSON.stringify(S)!==before)render()}
 async function boot(){lsLoad();render();
  const C=window.claude;if(!C||!C.use){store='local';render();seedOnce();return}
  const tm=setTimeout(()=>{if(store==='wait'){store='local';render();seedOnce()}},10000);
@@ -1648,7 +1655,7 @@ function picker({title='新增動作',multi=true,onDone,browse=false}){let q='',
  const s=sheet({title,left:browse?'關閉':'取消',right:multi?'新增':null,onOk:()=>{if(!sel.length)return false;onDone(sel.slice())},
   body:`<div class="srch" style="margin-top:0">${ICON.search}<input id="pq" type="search" placeholder="搜尋動作、肌群或器材" autocomplete="off" aria-label="搜尋動作"></div><div class="chips" id="pc"></div><div id="pl"></div>`});
  const ok=s.querySelector('[data-x=ok]');
- const draw=()=>{s.querySelector('#pc').innerHTML=['全部',...MUS,...(S.custom.length?['自訂']:[])].map(m=>`<button data-m="${m}" aria-pressed="${m===mu}">${m}</button>`).join('');
+ const draw=()=>{s.querySelector('#pc').innerHTML=['全部',...MUS,...(ownEx().length?['自訂']:[])].map(m=>`<button data-m="${m}" aria-pressed="${m===mu}">${m}</button>`).join('');
   const ql=q.trim().toLowerCase();let L=allEx().filter(x=>(mu==='全部'||(mu==='自訂'?x.id.startsWith('c-'):x.m===mu))&&(!ql||(x.name+x.m+x.eq+(x.al||'')).toLowerCase().includes(ql)));
   const groups=[];if(!ql&&mu==='全部'&&recent.length)groups.push(['最近使用',recent.map(ex)]);
   (mu==='全部'||mu==='自訂'?[...MUS,'其他']:[mu]).forEach(m=>{const g=L.filter(x=>(MUS.includes(x.m)?x.m:'其他')===m);if(g.length)groups.push([m,g])});
@@ -1666,7 +1673,7 @@ function picker({title='新增動作',multi=true,onDone,browse=false}){let q='',
  if(innerWidth>=700)setTimeout(()=>s.querySelector('#pq').focus(),300)}
 function customEx(name,cb){let m=MUS[0],eq=EQ[0],k='wr';
  const s=sheet({title:'自訂動作',right:'建立',onOk:()=>{const n=s.querySelector('#cn').value.trim();if(!n){s.querySelector('#cn').focus();return false}
-  const x={id:'c-'+uid(),name:n.slice(0,40),m,eq,k};S.custom.push(x);saveMeta();cb(x.id)},
+  const x={id:'c-'+uid(),name:n.slice(0,40),m,eq,k},same=sameLib(x);if(same){cb(same);return}S.custom.push(x);saveMeta();cb(x.id)},
   body:`<div class="grp"><input class="fin" id="cn" placeholder="動作名稱" value="${esc(name)}" maxlength="40"></div><p class="mh">肌群</p><div class="chips" id="cm" style="flex-wrap:wrap"></div><p class="mh">器材</p><div class="chips" id="ce" style="flex-wrap:wrap"></div><p class="mh">記錄方式</p><div class="seg" id="ck"></div>`});
  const d=()=>{s.querySelector('#cm').innerHTML=MUS.map(x=>`<button data-v="${x}" aria-pressed="${x===m}">${x}</button>`).join('');s.querySelector('#ce').innerHTML=EQ.map(x=>`<button data-v="${x}" aria-pressed="${x===eq}">${x}</button>`).join('');s.querySelector('#ck').innerHTML=KINDS.map(([v,l])=>`<button data-v="${v}" aria-pressed="${v===k}">${l}</button>`).join('')};d();
  s.querySelector('#cm').onclick=e=>{const b=e.target.closest('[data-v]');if(b){m=b.dataset.v;d()}};s.querySelector('#ce').onclick=e=>{const b=e.target.closest('[data-v]');if(b){eq=b.dataset.v;d()}};s.querySelector('#ck').onclick=e=>{const b=e.target.closest('[data-v]');if(b){k=b.dataset.v;d()}}}
@@ -1680,7 +1687,7 @@ function tplEdit(i){const t=i==null?{id:uid(),name:'',items:[]}:clone(S.tpl[i]);
   if(a==='add')picker({onDone:ids=>{ids.forEach(id=>t.items.push({id,n:3,r:isW(ex(id).k)?'8-12':''}));d()}});
   else if(a==='up'){t.items[j].n=Math.min(10,t.items[j].n+1);d()}else if(a==='dn'){t.items[j].n=Math.max(1,t.items[j].n-1);d()}else if(a==='rm'){t.items.splice(j,1);d()}}}
 /* ---------- 匯入課表：一行一個動作「名稱 | 組數 | 次數」，# 開頭是課表名稱 ---------- */
-function tplPrompt(){const L=[...LIB.map(x=>[x.name,x.m]),...S.custom.map(x=>[x.name,x.m])];
+function tplPrompt(){const L=allEx().map(x=>[x.name,x.m]);
  return `請幫我排健身課表，照下面的格式輸出，我要直接貼進健身 App。
 如果我有貼現成的課表，就直接轉成這個格式，不要改內容。
 
@@ -1714,7 +1721,7 @@ function tplPrompt(){const L=[...LIB.map(x=>[x.name,x.m]),...S.custom.map(x=>[x.
 動作清單：
 ${MUS.map(m=>{const a=[...new Set(L.filter(x=>x[1]===m).map(x=>x[0]))];return a.length?m+'：'+a.join('、'):''}).filter(Boolean).join('\n')}`}
 const nmKey=t=>String(t).toLowerCase().normalize('NFKC').replace(/[\s・·.,，、\-–—_/／()（）]/g,'');
-function nmFind(name){const all=[...LIB,...S.custom],one=t=>{const k=nmKey(t);if(!k)return null;
+function nmFind(name){const all=allEx(),one=t=>{const k=nmKey(t);if(!k)return null;
   const a=all.find(x=>nmKey(x.name)===k);if(a)return a.id;
   const g=Object.keys(GALI).find(n=>nmKey(n)===k);if(g)return GALI[g];
   const h=LIB.filter(x=>x.al&&(nmKey(x.al)===k||x.al.split(' ').some(w=>/[\u4e00-\u9fff]/.test(w)&&nmKey(w)===k)||nmKey(x.al.replace(/\S*[\u4e00-\u9fff]\S*/g,''))===k));return h.length===1?h[0].id:null};
@@ -1823,7 +1830,7 @@ function importData(){const s=sheet({title:'匯入備份',right:'匯入',onOk:()
   if(Array.isArray(x.off))S.off=[...new Set([...(S.off||[]),...x.off.filter(k=>typeof k==='string'&&/^\d{4}-\d\d-\d\d$/.test(k))])].sort();
   if(x.pro&&typeof x.pro==='object'){S.pro=S.pro||{};for(const k in x.pro)if(/^\d{4}-\d\d-\d\d$/.test(k)&&Array.isArray(x.pro[k])&&!(S.pro[k]&&S.pro[k].length))S.pro[k]=x.pro[k].filter(i=>i&&+i.g>0).map(i=>({g:+i.g,n:String(i.n||'').slice(0,30)}))}
   if(x.set&&typeof x.set==='object'){const z=x.set;if(['kg','lb'].includes(z.unit))S.set.unit=z.unit;if(+z.rest>0)S.set.rest=+z.rest;if(+z.goal>0)S.set.goal=+z.goal;if(typeof z.sound==='boolean')S.set.sound=z.sound;if(PG[z.pg])S.set.pg=z.pg;if(+z.bf>0&&+z.bf<70)S.set.bf=+z.bf;if(+z.meals>=2&&+z.meals<=6)S.set.meals=+z.meals}
-  const m=new Map(S.w.map(w=>[w.id,w]));ok.forEach(w=>m.set(w.id,w));S.w=[...m.values()].sort((a,b)=>b.start-a.start);ok.forEach(saveW);saveMeta();render();toast(`已匯入 ${ok.length} 次訓練`)},
+  const m=new Map(S.w.map(w=>[w.id,w]));ok.forEach(w=>m.set(w.id,w));S.w=[...m.values()].sort((a,b)=>b.start-a.start);uni();ok.forEach(saveW);saveMeta();render();toast(`已匯入 ${ok.length} 次訓練`)},
   body:`<p class="cap" style="margin:0 0 10px">選擇先前匯出的 JSON 檔，或貼上內容。相同的訓練與課表會被覆蓋，不會重複。</p><div class="grp"><label class="row"><span class="k" style="color:var(--tintT)">選擇檔案…</span><input type="file" id="if" accept=".json,application/json" style="width:0;height:0;opacity:0;position:absolute"></label><textarea class="fin" id="it" placeholder="或貼上 JSON"></textarea></div>`});
  s.querySelector('#if').onchange=e=>{const f=e.target.files[0];if(f)f.text().then(t=>{s.querySelector('#it').value=t})}}
 function wipe(){acts('所有訓練、課表與體重紀錄都會刪除，無法復原。建議先匯出備份。',[{t:'清除所有資料',red:true,fn:()=>{S.w.forEach(w=>delW(w.id));S.w=[];S.bw=[];S.custom=[];S.off=[];S.pro={};S.tpl=clone(DEF_T);S.active=null;rest=null;saveMeta();saveAct();render();toast('已清除')}}])}
