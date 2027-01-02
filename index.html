@@ -533,6 +533,13 @@ body.dragging{-webkit-user-select:none;user-select:none}
 .rcard{display:flex;flex-direction:column;justify-content:flex-start;width:100%;text-align:left;transition:transform .2s}.rcard:active{transform:scale(.97)}
 .rcard .bodyc{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;padding:6px 0}
 .rcard .rlist{margin-top:auto}
+.rlist span svg{width:19px;height:19px;display:block;margin:1px auto 0}
+/* 超補償曲線 */
+.sup{padding:6px 16px 14px}
+.sup svg{display:block;width:100%;height:auto;overflow:visible}
+.sup svg .l{fill:none;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
+.sup p{display:flex;align-items:center;justify-content:center;gap:5px;margin:8px 0 0;font-size:14px;font-weight:600;color:var(--sup);font-variant-numeric:tabular-nums}
+.sup p svg{width:15px;height:15px;flex:none}.sup p i{font-style:normal;opacity:.55;margin:0 5px}
 .wkh{display:flex;align-items:center;justify-content:space-between;gap:6px}.wkh .rd{display:inline-flex;align-items:center;gap:2px;color:var(--rest);font-variant-numeric:tabular-nums;white-space:nowrap}.wkh .rd svg{width:13px;height:13px}
 .duo .cv{white-space:nowrap}
 .rcard .ct{display:flex;align-items:center;justify-content:space-between}.rcard .ct svg{width:14px;height:14px;opacity:.5}
@@ -622,7 +629,7 @@ main.zg{position:fixed;margin:0;pointer-events:none;background:var(--bg);overflo
 .pqn{display:none;flex:1;gap:8px;padding-right:16px}.pqn .in{flex:1;min-width:0;height:40px;text-align:center}
 .pq.num .pqs{display:none}.pq.num .pqn{display:flex}
 /* 肌群示意圖 */
-:root{--mz1:light-dark(#f0443a,#ff453a);--mz2:light-dark(#f8b3a6,#8a3d36)}
+:root{--sup:light-dark(#9a3fd1,#c06cf5);--mz1:light-dark(#f0443a,#ff453a);--mz2:light-dark(#f8b3a6,#8a3d36)}
 .mbig{background:var(--card);border-radius:14px;padding:14px;margin-bottom:10px;text-align:center}
 .mbig svg{display:block;margin:0 auto;width:min(100%,310px);height:auto}
 .mbig{--bodyN:var(--bodyN2);--bodyB:var(--bodyB2)}
@@ -716,6 +723,7 @@ trash:'<svg viewBox="0 0 24 24" class="ic" style="stroke-width:2"><path d="M4 7h
  check:'<svg viewBox="0 0 24 24" class="ic" style="stroke-width:3"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
  grip:'<svg viewBox="0 0 24 24"><path d="M5 8h14M5 12h14M5 16h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
 dots:'<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="19" cy="12" r="2" fill="currentColor"/></svg>',
+ bolt:'<svg viewBox="0 0 24 24" class="ic" style="fill:currentColor;stroke:none"><path d="M13.6 2.2 5 13.3c-.4.5 0 1.2.6 1.2h5.2l-1.3 7.2c-.1.7.7 1 1.1.5L19.2 11c.4-.5 0-1.2-.6-1.2h-5.2l1.3-7.1c.1-.7-.7-1-1.1-.5z"/></svg>',
  imp:'<svg viewBox="0 0 24 24" class="ic" style="stroke-width:2.2"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg>',
  copy:'<svg viewBox="0 0 24 24" class="ic" style="stroke-width:2"><rect x="8.5" y="8.5" width="11" height="11" rx="2.5"/><path d="M15.5 5.5a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2"/></svg>',
  plus:'<svg viewBox="0 0 24 24" class="ic" style="stroke-width:2.6"><path d="M12 5v14M5 12h14"/></svg>',
@@ -1215,19 +1223,28 @@ function protSheet(){const s=sheet({title:'蛋白質',left:'完成',body:'<div i
   else if(a==='addc'){const v=parseFloat(String(s.querySelector('#pgv').value).replace(',','.'));if(!(v>0&&v<=300)){s.querySelector('#pgv').focus();return}S.pro[k]=[...(S.pro[k]||[]),{g:Math.round(v*10)/10,n:'自訂'}];savePro();d()}
   else if(a==='del'){const old=(S.pro[k]||[]).slice();S.pro[k]=old.filter((_,i)=>i!==+x.dataset.i);savePro();d();toast('已刪除',()=>{S.pro[k]=old;savePro();d()})}}}
 function streakW(L){const ws=weekStart(Date.now());let n=0;for(let i=0;i<520;i++){const a=addDays(ws,-7*i),b=addDays(a,7);if(L.some(w=>w.start>=a&&w.start<b))n++;else if(i===0)continue;else break}return n}
+/* 超補償：恢復滿之後的 48 小時。窗口長度沒有公認數字；取 48 是讓同部位約 4–5 天內再練一次 */
+const SUPH=48,SUPC='var(--sup)',recC=x=>x.sup?SUPC:rc(x.p);
+function supCurve(x){const W=320,H=104,B=58,T=x.need+SUPH+24,d=x.need*.2,X=h=>h/T*W,
+  f=h=>h<d?-32*Math.sin(Math.PI/2*h/d):h<x.need?-32*Math.cos(Math.PI/2*(h-d)/(x.need-d)):h<x.need+SUPH?34*Math.sin(Math.PI*(h-x.need)/SUPH):0,
+  seg=(a,b)=>Array.from({length:41},(_,i)=>{const h=a+(b-a)*i/40;return X(h).toFixed(1)+' '+(B-f(h)).toFixed(1)}).join('L'),
+  now=Math.min(x.h,T),e=x.need+SUPH,cx=Math.max(7,Math.min(W-7,X(now))),cy=B-f(now),dt=h=>{const t=new Date(x.end+h*36e5);return `${md(t)} 週${WD[t.getDay()]} ${hm(t)}`};
+ return `<div class="sup"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="超補償曲線，圓點是現在"><path d="M0 ${B}H${W}" stroke="var(--sep)" stroke-dasharray="3 4"/><path d="M${seg(x.need,e)}Z" fill="${SUPC}" opacity=".22"/><path d="M${seg(0,x.need)}" class="l" stroke="${rc(0)}"/><path d="M${seg(x.need,e)}" class="l" stroke="${SUPC}"/><path d="M${seg(e,T)}" class="l" stroke="var(--ink3)"/><circle cx="${cx}" cy="${cy}" r="6.5" fill="${x.sup?SUPC:x.h<x.need?rc(x.p):'#8e8e93'}" stroke="var(--sc)" stroke-width="3"/></svg>
+  <p>${ICON.bolt}<span>${dt(x.need)}<i>→</i>${dt(e)}</span></p></div>`}
 function recDet(L){const now=Date.now(),res={};
  for(const m of MUS){if(m==='有氧'||m==='全身')continue;let last=null,n=0;
   for(const w of L){const c=w.ex.reduce((t,e)=>t+(ex(e.id).m===m?e.sets.filter(x=>x.done&&x.t!=='w').length:0),0);if(c){last=w;n=c;break}}
   if(!last)continue;
-  const need=Math.min(72,36+4*n),h=(now-last.end)/36e5;res[m]={p:Math.max(0,Math.min(100,Math.round(h/need*100))),n,h,need}}
+  const need=Math.min(72,36+4*n),h=Math.max(0,(now-last.end)/36e5);res[m]={p:h>=need?100:Math.min(99,Math.round(h/need*100)),n,h,need,end:last.end,sup:h>=need&&h<need+SUPH}}
  return res}
-function recovery(L){const d=recDet(L),r={};for(const m in d)r[m]=d[m].p;return r}
 function recSheet(){const s=sheet({title:'肌肉恢復',left:'完成',body:'<div id="rv"></div>'});let hl=null;
  const ago=h=>h<1?'剛剛':h<24?`${Math.floor(h)} 小時前`:`${Math.floor(h/24)} 天前`;
- const d=()=>{const D=recDet(S.w),ms=MUS.filter(m=>m!=='有氧'&&m!=='全身').sort((a,b)=>(D[a]?D[a].p:101)-(D[b]?D[b].p:101)||(D[a]?D[a].h:0)-(D[b]?D[b].h:0));
-  s.querySelector('#rv').innerHTML=`<div class="card rbody">${body(m=>(hl&&m!==hl)?null:D[m]?rc(D[m].p):null,'var(--bodyN2)','var(--bodyB2)')}<div class="rleg"><span><i style="background:#ff453a"></i>&lt;40%</span><span><i style="background:#ff9f0a"></i>40–79%</span><span><i style="background:#2fbf57"></i>≥80%</span></div></div>
-  <div class="grp rgrp">${ms.map(m=>{const x=D[m];return `<button class="row rrow ${hl===m?'on':''} ${x?'':'na'}" data-x="hl" data-m="${m}" aria-pressed="${hl===m}"><span class="rk"><b>${m}</b><small>${x?`${ago(x.h)} · ${x.n} 組`:'無紀錄'}</small></span><span class="rbar"><i style="width:${x?x.p:0}%;background:${x?rc(x.p):'transparent'}"></i></span><span class="rv">${x?(x.p>=100?`<b style="color:${rc(100)}">${ICON.check}</b>`:`<b style="color:${rc(x.p)}">${x.p}%</b><small>${ICON.timer}${Math.ceil(x.need-x.h)}h</small>`):'—'}</span></button>`}).join('')}</div>
-  <p class="cap">依各肌群最後一次訓練推算：基本 36 小時，每多 1 個正式組加 4 小時，最多 72 小時。僅供參考。</p>`};
+ /* 排序：超補償中（快結束的先）→ 恢復中 → 已恢復 → 無紀錄 */
+ const rk=x=>!x?1e9:x.sup?x.need+SUPH-x.h-1e4:x.h<x.need?x.p:1e4+x.h;
+ const d=()=>{const D=recDet(S.w),ms=MUS.filter(m=>m!=='有氧'&&m!=='全身').sort((a,b)=>rk(D[a])-rk(D[b]));
+  s.querySelector('#rv').innerHTML=`<div class="card rbody">${body(m=>(hl&&m!==hl)?null:D[m]?recC(D[m]):null,'var(--bodyN2)','var(--bodyB2)')}<div class="rleg"><span><i style="background:#ff453a"></i>&lt;40%</span><span><i style="background:#ff9f0a"></i>40–79%</span><span><i style="background:#2fbf57"></i>≥80%</span><span><i style="background:${SUPC}"></i>超補償</span></div></div>
+  <div class="grp rgrp">${ms.map(m=>{const x=D[m];return `<button class="row rrow ${hl===m?'on':''} ${x?'':'na'}" data-x="hl" data-m="${m}" aria-pressed="${hl===m}"><span class="rk"><b>${m}</b><small>${x?`${ago(x.h)} · ${x.n} 組`:'無紀錄'}</small></span><span class="rbar"><i style="width:${!x?0:x.sup?Math.max(4,(1-(x.h-x.need)/SUPH)*100):x.p}%;background:${x?recC(x):'transparent'}"></i></span><span class="rv">${x?(x.sup?`<b style="color:${SUPC}">${ICON.bolt}</b><small>剩 ${Math.ceil(x.need+SUPH-x.h)}h</small>`:x.p>=100?`<b style="color:${rc(100)}">${ICON.check}</b>`:`<b style="color:${rc(x.p)}">${x.p}%</b><small>${ICON.timer}${Math.ceil(x.need-x.h)}h</small>`):'—'}</span></button>${hl===m&&x?supCurve(x):''}`}).join('')}</div>
+  <p class="cap">依各肌群最後一次訓練推算：基本 36 小時，每多 1 個正式組加 4 小時，最多 72 小時。</p><p class="cap">紫色是超補償：恢復後的 48 小時，適合再練同部位。這是簡化的估算，每個人不同；還在痠或沒力就先休息。</p>`};
  d();
  s.querySelector('.shb').onclick=e=>{const x=e.target.closest('[data-x=hl]');if(!x)return;hl=hl===x.dataset.m?null:x.dataset.m;d()}}
 function wkSel(off){const now=Date.now();return off===0?dkey(now):dkey(addDays(weekStart(now),7*off))}
@@ -1239,7 +1256,7 @@ function vTrain(){if(S.active&&!mini)return vActive();
  const st=streakW(L),wkL=L.filter(w=>w.start>=ws&&w.start<addDays(ws,7));
  const dv=days.map(t=>{const m={};dayW(dkey(t)).forEach(w=>w.ex.forEach(e=>{const g=ex(e.id).m,v=e.sets.filter(x=>x.done&&x.t!=='w').length;if(v)m[g]=(m[g]||0)+v}));return m});
  const tot=dv.map(m=>Object.values(m).reduce((a,b)=>a+b,0)),mx=Math.max(1,...tot),usedM=[...new Set(dv.flatMap(m=>Object.keys(m)))];
- const rec=recovery(L),low=Object.entries(rec).sort((a,b)=>a[1]-b[1]).slice(0,3),selW=dayW(SEL);
+ const rec=recDet(L),low=Object.entries(rec).sort(([,a],[,b])=>b.sup-a.sup||(a.sup?b.h-b.need-a.h+a.need:a.p-b.p)).slice(0,3),selW=dayW(SEL);
  return `<div class="top"><h1>${fmtDate(selT)}</h1><button class="flame" data-a="streak" aria-label="連續 ${st} 週有訓練">${ICON.flame}<span>${st}</span></button></div>
  <div class="strip"><button class="nav" data-a="wk" data-v="-1" aria-label="上一週">‹</button><div class="wkv"><div class="wkt"><div class="wkp">${wkCells(WOFF,SEL)}</div></div></div><button class="nav" data-a="wk" data-v="1" aria-label="下一週" ${WOFF>=0?'disabled':''}>›</button></div>
  ${selW.length?`<div class="grp" style="margin-bottom:14px">${selW.map(w=>`<button class="row" data-a="detail" data-id="${esc(w.id)}">${hRow(w,res)}</button>`).join('')}</div>`:(S.off||[]).includes(SEL)?`<div class="card restc on">${ICON.moon}<div><b>休息日</b><small>${SEL===tk?'今天':'這天'}已標記為休息</small></div><button class="btn sm g2" data-a="offToggle">取消</button></div>`:`<div class="card restc">${ICON.moon}<div><b>${SEL===tk?'今天':'這天'}沒有訓練</b></div><button class="btn sm g2" data-a="offToggle">設為休息日</button></div>`}
@@ -1248,8 +1265,8 @@ function vTrain(){if(S.active&&!mini)return vActive();
    <div class="dbars" role="img" aria-label="每天的正式組數，依肌群分色">${dv.map((m,i)=>`<div class="db"><div class="stk" style="height:${tot[i]/mx*100}%">${Object.entries(m).map(([g,v])=>`<i style="flex:${v};background:${MC[g]||'#8e8e93'}" title="${esc(g)} ${v} 組"></i>`).join('')}</div></div>`).join('')}</div>
    <div class="dlab">${days.map(t=>`<span>${WD[new Date(t).getDay()]}</span>`).join('')}</div>
    ${usedM.length?`<div class="leg">${usedM.map(g=>`<span><i style="background:${MC[g]||'#8e8e93'}"></i>${esc(g)}</span>`).join('')}</div>`:''}</div>
-  <button class="card rcard" data-a="recov" aria-label="肌肉恢復，查看全部肌群"><p class="ct">肌肉恢復${ICON.chev}</p><div class="bodyc">${body(m=>rec[m]!=null?rc(rec[m]):null)}</div>
-   ${low.length?'':'<p class="cap" style="margin:8px 0 0;text-align:center">訓練後會標出各肌群的恢復度</p>'}<div class="rlist">${low.map(([m,p])=>`<div><b>${m}</b><span style="color:${rc(p)}">${p}%</span></div>`).join('')}</div></button>
+  <button class="card rcard" data-a="recov" aria-label="肌肉恢復，查看全部肌群"><p class="ct">肌肉恢復${ICON.chev}</p><div class="bodyc">${body(m=>rec[m]?recC(rec[m]):null)}</div>
+   ${low.length?'':'<p class="cap" style="margin:8px 0 0;text-align:center">訓練後會標出各肌群的恢復度</p>'}<div class="rlist">${low.map(([m,x])=>`<div><b>${m}</b><span style="color:${recC(x)}"${x.sup?' aria-label="超補償中"':''}>${x.sup?ICON.bolt:x.p+'%'}</span></div>`).join('')}</div></button>
  </div>
  ${protCard()}
  <h2 class="sh">我的課表<span class="shr"><button class="lnk" data-a="impTpl" aria-label="匯入課表">${ICON.imp}</button><button class="lnk" data-a="newTpl">＋ 新課表</button></span></h2>
